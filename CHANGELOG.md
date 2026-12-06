@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.0](https://github.com/bruzit/claude-plugins/compare/v0.0.0...v0.1.0) (2026-12-06)
+
+### Features
+
+* **finance:** add price-estimate skill ([f0634d2](https://github.com/bruzit/claude-plugins/commit/f0634d2dce539230b0c8cecbb82b2876d4b149e6))
+
 ## [0.2.0](https://github.com/bruzit/template/compare/v0.1.0...v0.2.0) (2026-11-26)
 
 ### Features
