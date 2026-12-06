@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: damage-total-loss
+expected_outcome: |
+  C1 = 8 500 CZK usual price before damage; repair 12 000 CZK exceeds 130 % of C1 (11 050), so total loss: damage = 8 500 − 1 500 = 7 000 CZK; repair not recommended.
