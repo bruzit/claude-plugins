@@ -1,0 +1,14 @@
+{
+  "name": "bruzit",
+  "description": "BruzIT Claude Code plugins for household and small-business tasks.",
+  "owner": {
+    "name": "BruzIT"
+  },
+  "plugins": [
+    {
+      "name": "finance",
+      "source": "./plugins/finance",
+      "description": "Finance: fair internal prices of things."
+    }
+  ]
+}

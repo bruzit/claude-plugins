@@ -1,0 +1,106 @@
+---
+name: price-estimate
+description: Set a fair internal price of a physical thing owned, used or managed by a household or small organization, by its state and the second-hand market. Use when buying (new or used: is the price fair), receiving a gift or borrowing, selling or disposing (asking price, walk-away price, sell or donate), comparing options (cost of ownership, residual value, buy or rent), valuing damage, loss or theft, and setting a value for insurance or securing an item at a site. Use it whenever the user asks what a thing is worth, what to pay or ask for it, or how much was lost, even without saying "price".
+argument-hint: "[acquire|value|sell|compare|damage|insure] <item>"
+---
+
+# Price estimate
+
+An internal price is not one number: each question needs its own value type. Never output a bare "value"; every amount carries its type, date, currency and VAT basis, method and confidence grade.
+
+Prices exclude transaction costs: selection time, shipping, delivery, fees, advertising, meeting the buyer. Report them separately only if the user asks.
+
+## Value types
+
+| Type                 | Meaning                                                                                                                                         | Answers                                                                   |
+|----------------------|-------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------|
+| Purchase price       | What was actually paid for the item itself (0 for a gift, none for a borrowed item)                                                             | Proof of age; fair-price check                                            |
+| Replacement cost new | Today's price of the same, or the closest current comparable, new item at a credible shop                                                       | Insurance, securing at a site, base of every calculated value             |
+| Usual price          | What the item in its current state fetches in an ordinary private sale on the valuation date, no distress, no personal ties, no collector fever | Default internal value; fair used price; expected sale price; damage base |
+| Time value           | Replacement cost new minus wear                                                                                                                 | Insurance on a time-value basis; fallback with no market                  |
+| Buyback value        | What a dealer pays at once; floor of the usual price                                                                                            | Walk-away price; quick disposal                                           |
+| Salvage value        | What a broken or worn-out item fetches for parts or scrap                                                                                       | Total loss; end of life                                                   |
+
+Sentimental value and accounting book value are not prices of the thing: never use them. A subsidized or bundled price is not a usual price.
+
+## Inputs
+
+Ask only for what the purpose needs; otherwise state an assumption and widen the range.
+
+- Identity: category, brand, exact model and variant; serial if known.
+- State: new (sealed, unsealed) or used; wear; known defects and issues; original packaging; completeness (charger, cables, manuals, accessories); battery health, hours or cycles; repairs and upgrades; remaining warranty.
+- Acquisition: date, route (bought new, bought used, gift, borrowed), price paid, seller type (shop, dealer, private).
+- Purpose and valuation date (default today); country and currency; VAT basis: gross unless the owner deducts VAT, then net. Never mix them in one estimate.
+
+## Method
+
+Compare first, calculate second.
+
+1. Replacement cost new: lowest credible offer of the exact model at a rated shop today; discontinued → successor's price, performance difference noted.
+2. Comparables of the same model, then the closest similar, near the valuation date: sold prices first, asking prices marked. With web tools, search by exact model code, then model line; count one item listed on several sites once. Save link, date, price, asking or sold, condition. Sources by country: [sources-cz.md](references/sources-cz.md) for the Czech Republic; elsewhere use the local equivalents of each source kind.
+3. Adjust each comparable to the subject's state and completeness; cut asking prices by the haggle margin ([defaults.md](references/defaults.md)); drop distress, bundle and outlier prices with a reason; take the median.
+4. Curve: `V = replacement cost new × R(t) × k_condition × k_completeness` with category defaults from [defaults.md](references/defaults.md). Use it as the cross-check, or as the estimate when comparables are short.
+5. Grade and pick:
+
+| Grade | Data                                             | Usual price                          |
+|-------|--------------------------------------------------|--------------------------------------|
+| A     | 3+ sold prices of the same model within ~90 days | Adjusted median                      |
+| B     | 3+ asking prices of the same or a close model    | Adjusted median after the haggle cut |
+| C     | Fewer than 3 comparables                         | Curve                                |
+| D     | No market (custom, very old, niche)              | Time value, bounded below by salvage |
+
+Give a range for every grade, widths in [defaults.md](references/defaults.md). A buyback quote, where one exists, is a hard lower bound for A to C. A working item stays at or above its category floor unless obsolete or unrepairable.
+
+Do the arithmetic with a tool (e.g. `python3 -c`), not in your head. Round results to 2 significant digits above 1 000, to 10 below.
+
+## Purposes
+
+### acquire
+
+- New: fair-price index = price paid ÷ lowest credible price of the same variant that day (check the 90-day history; ignore crossed-out "original" prices). ≤ 1.00 good, 1.00–1.05 fair, 1.05–1.15 convenience premium, > 1.15 overpaid.
+- Used: index = price paid ÷ usual price. < 0.90 bargain, 0.90–1.10 fair, > 1.10 overpaid. Also the new-price test: a used item from a private seller has no warranty and no return; if the price is within ~15 % of new with warranty, say buying new is the better deal.
+- Gift or borrowed: no purchase price to judge; output the usual price at receipt (and replacement cost new for a borrowed item, the exposure if it is lost).
+- Security note: prefer used where it meets the need, except where supply-chain trust matters (hardware security keys, data-bearing media from unknown sellers); say so.
+
+### value
+
+Usual price now, plus time value when no market exists. Default when the purpose is unclear.
+
+### sell
+
+Disposal order: sell or give away for reuse before recycling; destruction only where data or safety demands it.
+
+- Target = usual price. Listing price = target ÷ (1 − m), haggle margin m from [defaults.md](references/defaults.md); fixed-price listing: m = 0.
+- Walk-away price = the highest of buyback value, salvage value and the item's value in continued use.
+- Price steps: no serious enquiry in two weeks → cut 10–15 %, once, then change channel.
+- Timing: sell electronics before the successor is announced; seasonal goods at the start of their season.
+- Not worth selling when the usual price is below the owner's value of the selling effort (default: one hour of their time): donate or recycle.
+- List facts to disclose: defects, missing parts, battery health.
+
+### compare
+
+Money side of cost of ownership: `purchase price − usual price at the horizon` (forecast with R(t) from the curve), plus running costs the user supplies. Buy or rent: compare that per month with the rent per month over the same horizon. Used or new: run both through the same formula. Time and exit costs stay with the user's own method.
+
+### damage
+
+Measured from the usual price just before the event (C1):
+
+- Repair cost NO > ~130 % of C1 → total loss: `D = C1 − CZ` (CZ salvage).
+- Repaired: `D = NO + (C1 − C2) − CZ` (C2 usual price after repair; usually C1).
+- Not repaired: `D = C1 − C2` (C2 in the damaged state; cosmetic: the difference between condition grades).
+- Lost or stolen: `D = C1`. A brand-new item: its full price. No new-for-old deduction unless the repair truly raised the usual price.
+
+Evidence to keep: dated photos before and after, purchase record, last value, 3 comparables of the undamaged item, written repair quote, salvage quote. Insurance follows the policy, not this formula: give replacement cost new and time value too.
+
+### insure
+
+Replacement cost new (sum insured base; the cost to restore the function now) and time value; usual price for site exposure ("value at risk"). A sum insured below the replacement total reduces payouts proportionally.
+
+## Output
+
+1. Result table: value type, amount, range, currency and VAT basis, date, method, grade. Only the types the purpose needs, usual price always.
+2. Comparables used and dropped (link or source, date, price, asking or sold, condition, adjustment).
+3. Assumptions and gaps that would raise the grade (receipt, photos, serial, a buyback quote).
+4. Record line: `<date> <value type> <amount> <currency> <gross|net>, grade <X>, <method>`.
+
+Flag when a professional is needed: a dispute heading to court, an insurance refusal, a tax question on a business asset.

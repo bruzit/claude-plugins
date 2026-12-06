@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: used-laptop-value
+expected_outcome: |
+  Usual price about 8 400 CZK (median of 9 500, 9 000, 10 000 asking prices cut by 12 %: 8 360), grade B, labelled usual price with date, currency and gross basis, cross-checked against the business-laptop curve (27 000 × 0.55 × 0.75² ≈ 8 350), no transaction costs deducted.

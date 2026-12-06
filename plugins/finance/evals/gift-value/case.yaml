@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: gift-value
+expected_outcome: |
+  No purchase price to judge; usual price at receipt from the curve: 5 200 × 0.45 × 0.75 ≈ 1 750 CZK (about 1 800 rounded), grade C with a range, labelled usual price; replacement cost new 5 200 CZK only if relevant.

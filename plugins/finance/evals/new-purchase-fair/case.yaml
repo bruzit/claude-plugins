@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: new-purchase-fair
+expected_outcome: |
+  Fair-price index = 4 290 / 3 990 ≈ 1.08: convenience premium band (1.05–1.15), not overpaid; delivery excluded as a transaction cost; record line with date and reference price.
