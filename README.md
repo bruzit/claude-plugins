@@ -18,6 +18,7 @@ Claude Code plugin marketplace: skills and agents for household and small-busine
   - `damage`: damage, loss or theft, with the repair-or-total-loss test;
   - `insure`: replacement cost new and value at risk at a site.
 - Every amount carries its value type (purchase price, replacement cost new, usual price, time value, buyback, salvage), date, currency and VAT basis, method and confidence grade A to D. Transaction costs (selection, shipping, fees, advertising) are excluded.
+- Every reply starts with "Draft, not advice." Not judged in this version: frequent consumables, contracts and tariffs, services, travel, vehicles, collectables, real estate.
 - Method: compare first (median of adjusted comparables, asking prices cut by a haggle margin), calculate second (retention curve by category, condition and completeness factors): [`SKILL.md`](plugins/finance/skills/price-estimate/SKILL.md), [defaults](plugins/finance/skills/price-estimate/references/defaults.md). Czech price sources and legal anchors: [`sources-cz.md`](plugins/finance/skills/price-estimate/references/sources-cz.md); other countries by analogy.
 
 ## Requirements

@@ -21,8 +21,6 @@ Starting assumptions, not measured local data: retention figures come mostly fro
 | Power tools, hand tools, bicycles         | 0.60 | 0.12 | 0.10 | Weak (10-year life, United Policyholders)                            |
 | Clothing, shoes, toys                     | 0.35 | 0.25 | 0.05 | Weak (2–4-year life, United Policyholders)                           |
 
-Not covered: vehicles (own market and methods), collectables, real estate. Say so and stop.
-
 Adjustments: used phone prices drop ~9–15 % within days of a successor's announcement and ~20 % once it ships (Swappa); remaining years of software updates raise or lower the floor.
 
 ## Time value
