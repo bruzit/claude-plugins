@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.2.0](https://github.com/bruzit/claude-plugins/compare/v0.1.0...v0.2.0) (2026-12-07)
+
+### Features
+
+* **finance:** label estimates as drafts and state scope ([63af620](https://github.com/bruzit/claude-plugins/commit/63af620799723b5adebc1e8878422302ec813818))
+
 ## [0.1.0](https://github.com/bruzit/claude-plugins/compare/v0.0.0...v0.1.0) (2026-12-06)
 
 ### Features
