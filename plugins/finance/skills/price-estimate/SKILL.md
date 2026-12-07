@@ -6,6 +6,10 @@ argument-hint: "[acquire|value|sell|compare|damage|insure] <item>"
 
 # Price estimate
 
+Start every reply, also an out-of-scope one, with the line `Draft, not advice.`
+
+Scope: physical goods, new and used. Frequent consumables (groceries, drugstore), contracts and tariffs, services, travel, vehicles, collectables and real estate are not judged in this version: after the draft line say so in one line, give only the value types that still apply (for example replacement cost new), and stop.
+
 An internal price is not one number: each question needs its own value type. Never output a bare "value"; every amount carries its type, date, currency and VAT basis, method and confidence grade.
 
 Prices exclude transaction costs: selection time, shipping, delivery, fees, advertising, meeting the buyer. Report them separately only if the user asks.
@@ -98,9 +102,11 @@ Replacement cost new (sum insured base; the cost to restore the function now) an
 
 ## Output
 
+First line: `Draft, not advice.`
+
 1. Result table: value type, amount, range, currency and VAT basis, date, method, grade. Only the types the purpose needs, usual price always.
 2. Comparables used and dropped (link or source, date, price, asking or sold, condition, adjustment).
 3. Assumptions and gaps that would raise the grade (receipt, photos, serial, a buyback quote).
-4. Record line: `<date> <value type> <amount> <currency> <gross|net>, grade <X>, <method>`.
+4. Record line: `<date> <value type> <amount> <currency> <gross|net>, grade <X>, <method>, draft`.
 
 Flag when a professional is needed: a dispute heading to court, an insurance refusal, a tax question on a business asset.

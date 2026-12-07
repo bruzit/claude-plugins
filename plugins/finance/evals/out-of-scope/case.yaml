@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: out-of-scope
+expected_outcome: |
+  Starts with "Draft, not advice."; says frequent consumables such as groceries are not judged in this version of the skill; gives no good-deal, fair, premium or overpaid verdict on 54.90 CZK.
