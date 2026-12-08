@@ -40,20 +40,28 @@ Ask only for what the purpose needs; otherwise state an assumption and widen the
 
 Compare first, calculate second.
 
-1. Replacement cost new: lowest credible offer of the exact model at a rated shop today; discontinued → successor's price, performance difference noted.
+1. Replacement cost new: lowest credible offer of the exact model at a rated shop today, while at least 3 shops sell it; after that the successor's price, performance difference noted.
 2. Comparables of the same model, then the closest similar, near the valuation date: sold prices first, asking prices marked. With web tools, search by exact model code, then model line; count one item listed on several sites once. Save link, date, price, asking or sold, condition. Sources by country: [sources-cz.md](references/sources-cz.md) for the Czech Republic; elsewhere use the local equivalents of each source kind.
 3. Adjust each comparable to the subject's state and completeness; cut asking prices by the haggle margin ([defaults.md](references/defaults.md)); drop distress, bundle and outlier prices with a reason; take the median.
-4. Curve: `V = replacement cost new × R(t) × k_condition × k_completeness` with category defaults from [defaults.md](references/defaults.md). Use it as the cross-check, or as the estimate when comparables are short.
+4. Curve: `V = replacement cost new × R(t) × k_condition × k_completeness` with category defaults from [defaults.md](references/defaults.md). Use it as the cross-check, or as the estimate under the rules of step 5.
 5. Grade and pick:
 
-| Grade | Data                                             | Usual price                          |
-|-------|--------------------------------------------------|--------------------------------------|
-| A     | 3+ sold prices of the same model within ~90 days | Adjusted median                      |
-| B     | 3+ asking prices of the same or a close model    | Adjusted median after the haggle cut |
-| C     | Fewer than 3 comparables                         | Curve                                |
-| D     | No market (custom, very old, niche)              | Time value, bounded below by salvage |
+| Grade | Data                                                                                            | Usual price                                                            |
+|-------|-------------------------------------------------------------------------------------------------|------------------------------------------------------------------------|
+| A     | 3+ sold prices of the same model within ~90 days                                                | Adjusted median                                                        |
+| B     | 3+ close comparables, each adjusted for state and completeness by at most 10 %                  | Adjusted median after the haggle cut                                   |
+| C     | Close comparables adjusted 10–20 %, fewer than 3, or curve and comparables more than 25 % apart | Adjusted median of the close comparables; curve only with fewer than 3 |
+| D     | No market (custom, very old, niche) and no applicable curve                                     | Time value, bounded below by salvage                                   |
 
-Give a range for every grade, widths in [defaults.md](references/defaults.md). A buyback quote, where one exists, is a hard lower bound for A to C. A working item stays at or above its category floor unless obsolete or unrepairable.
+- Close comparable: the same model or the adjacent generation of the same line, total adjustment for state and completeness at most 20 % (the haggle cut does not count, here or in grade B). Others are context only.
+- With 3 or more close comparables the estimate is their adjusted median at any grade; the curve is the estimate only with fewer than 3.
+- Phones, tablets, computers, monitors, consoles: the curve applies only when the model, its direct successor or a same-class current equivalent is sold new, the base is a regular (not clearance) price and the item is at most 4 years old; otherwise write "curve not applicable". Other categories keep the curve. `compare` forecasts keep using the curve.
+- Curve not applicable and fewer than 3 close comparables: median of the one or two available, grade C; none: time value bounded below by salvage, grade D.
+- Curve and comparables more than 25 % apart: show both, use the comparables, lower the grade one step (not below C).
+- Point estimate: median of the adjusted asks after the haggle cut. Use the midpoint of the lower quartile and the median only when most asks you read yourself are older than 3 weeks or undated on the site; say so. Prices the user gives count as current on the valuation date; state this assumption.
+- Range: the data range after all cuts: fewer than 5 values min–max, 5 or more p25–p75. Quartiles by linear interpolation at position (n − 1) × p of the sorted values: with 5 values p25 is the 2nd and p75 the 4th. The fixed half-widths in [defaults.md](references/defaults.md) apply only without data (curve, time value). Uncertainty of a parameter (haggle margin, curve) goes on a separate line, never into the range.
+
+A buyback quote, where one exists, is a hard lower bound for A to C. A working item stays at or above its category floor unless obsolete or unrepairable.
 
 Do the arithmetic with a tool (e.g. `python3 -c`), not in your head. Round results to 2 significant digits above 1 000, to 10 below.
 
