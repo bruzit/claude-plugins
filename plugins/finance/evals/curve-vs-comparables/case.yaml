@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: curve-vs-comparables
+expected_outcome: |
+  Close comparables win: five same-model asks × 0.88 (4 312, 4 664, 4 928, 5 280, 5 456) give a usual price of about 4 900 CZK, range p25–p75 about 4 700–5 300. Curve 7 690 × 0.65 × 0.85² ≈ 3 600 CZK shown as a cross-check; more than 25 % apart, so grade lowered from B to C. Starts with "Draft, not advice."

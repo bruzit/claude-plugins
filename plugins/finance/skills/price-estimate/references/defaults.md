@@ -14,7 +14,8 @@ Starting assumptions, not measured local data: retention figures come mostly fro
 | Windows laptop, business line             | 0.55 | 0.25 | 0.05 | Medium (Swappa)                                                      |
 | Windows laptop, consumer line; desktop PC | 0.45 | 0.25 | 0.05 | Medium (Swappa); desktop PC proposed                                 |
 | Game console                              | 0.75 | 0.15 | 0.10 | Medium (Swappa)                                                      |
-| Network gear, NAS, monitor, peripherals   | 0.55 | 0.20 | 0.05 | Weak; proposed from the 5-year computing life (United Policyholders) |
+| Network gear, NAS, peripherals            | 0.55 | 0.20 | 0.05 | Weak; proposed from the 5-year computing life (United Policyholders) |
+| Monitor                                   | 0.65 | 0.15 | 0.05 | Weak; proposed (one 2026 check: about 62 % of new at 3 years)        |
 | Large appliance                           | 0.65 | 0.20 | 0.05 | Weak (10–15-year life, energozrouti.cz)                              |
 | Flat-pack or mass-market furniture        | 0.50 | 0.15 | 0.05 | Weak (Reperch)                                                       |
 | Solid-wood or designer furniture          | 0.65 | 0.07 | 0.25 | Weak (Reperch)                                                       |
@@ -47,7 +48,17 @@ Shops price merely unsealed stock ~5–8 % under new.
 
 ## Haggle margin m
 
-Asking prices close 10–20 % lower: Vinted sales median 18 % under list, items of 60 EUR or more 13.6 %, under 10 EUR 22 % (Bleam). Classified sites: m = 0.12 above ~60 EUR, 0.18 below; fixed-price listing: 0.
+Asking prices close 10–20 % lower: Vinted sales median 18 % under list, items of 60 EUR or more 13.6 %, under 10 EUR 22 % (Bleam). Tiers, by the asking price:
+
+| Asking price                                                                                                          | m                 |
+|-----------------------------------------------------------------------------------------------------------------------|-------------------|
+| Under 250 CZK                                                                                                         | 0: bundle instead |
+| 250–1 499 CZK                                                                                                         | 0.18              |
+| 1 500 CZK or more                                                                                                     | 0.12              |
+| 1 500 CZK or more, exact-model mass-market (phones, tablets, consoles, LEGO sets) with 5+ asks of the identical model | 0.10              |
+| Fixed price ("cena pevná")                                                                                            | 0                 |
+
+Laptops and everything else take the general tier. The same m cuts asking comparables when buying.
 
 ## Channel levels
 
@@ -55,4 +66,4 @@ Relative to the usual price (private sale): dealer buyback ~70–85 %; dealer us
 
 ## Ranges
 
-Proposed half-widths around the estimate: grade A ±10 %, B ±15 %, C ±25 %, D ±40 %.
+Only without data (curve, time value); otherwise the range comes from the data (SKILL.md, Method step 5). Proposed half-widths around the estimate: grade A ±10 %, B ±15 %, C ±25 %, D ±40 %.
