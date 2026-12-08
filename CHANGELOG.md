@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.0](https://github.com/bruzit/claude-plugins/compare/v0.2.0...v0.3.0) (2026-12-08)
+
+### Features
+
+* **finance:** prefer close comparables over the curve and take ranges from data ([a464cd1](https://github.com/bruzit/claude-plugins/commit/a464cd100fee1708e927175af31911c11fa8a225))
+
 ## [0.2.0](https://github.com/bruzit/claude-plugins/compare/v0.1.0...v0.2.0) (2026-12-07)
 
 ### Features
