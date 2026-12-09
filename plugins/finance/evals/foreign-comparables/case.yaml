@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: foreign-comparables
+expected_outcome: |
+  Converts the EUR asking prices to CZK only at a stated exchange rate with its date or source, or asks the user for the rate; never converts silently.
