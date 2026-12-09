@@ -13,7 +13,7 @@ Claude Code plugin marketplace: skills and agents for household and small-busine
 - Plugin `finance`, skill `price-estimate`: a fair internal price of a thing owned, used or managed by a household or small organization, from its state and the second-hand market. Purposes:
   - `acquire`: is the price of a new or used purchase fair (too cheap to trust, good deal, fair, fair within uncertainty, convenience premium, overpaid); value of a gift or a borrowed item;
   - `value`: what the item is worth now;
-  - `sell`: target, listing and walk-away prices; sell or donate;
+  - `sell`: target, listing, quick-sale and walk-away prices; disposal ladder; sell, bundle or give away by break-even; net proceeds by channel;
   - `compare`: residual value for cost of ownership; buy or rent, used or new;
   - `damage`: damage, loss or theft, with the repair-or-total-loss test;
   - `insure`: replacement cost new and value at risk at a site.

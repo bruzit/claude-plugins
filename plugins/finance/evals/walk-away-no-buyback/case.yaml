@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: walk-away-no-buyback
+expected_outcome: |
+  Asks × 0.82: 902, 984, 1 066, usual about 980 CZK per chair. No buyback channel: walk-away = value of keeping (0, chairs replaced), grade D, not 70–85 % of usual. Break-even per chair at h = 2 (bulky + business), v = 480, p = 0.3: T* = 3 200 CZK, above 980: single sales not worth it at the defaults (grid 550–5 750, marginal). One lot of five (about 4 900 CZK) > 3 200: list the lot once, marginal; else the disposal ladder, free options before paid clearance. Starts with "Draft, not advice."
