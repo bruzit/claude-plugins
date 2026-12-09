@@ -70,8 +70,24 @@ Do the arithmetic with a tool (e.g. `python3 -c`), not in your head. Round resul
 
 ### acquire
 
-- New: fair-price index = price paid ÷ lowest credible price of the same variant that day (check the 90-day history; ignore crossed-out "original" prices). ≤ 1.00 good, 1.00–1.05 fair, 1.05–1.15 convenience premium, > 1.15 overpaid.
-- Used: index = price paid ÷ usual price. < 0.90 bargain, 0.90–1.10 fair, > 1.10 overpaid. Also the new-price test: a used item from a private seller has no warranty and no return; if the price is within ~15 % of new with warranty, say buying new is the better deal.
+Two anchors, then one verdict scale for new and used:
+
+- New: attainable = lowest credible offer of the exact variant today (ignore crossed-out "original" prices; the 30-day low is a context line only); usual = median of today's offers of the exact variant at credible shops, in stock; range = their min–max, or p25–p75 with 5 or more offers.
+- Used: usual = point estimate of Method step 5; attainable = p25 of the adjusted asks after the haggle cut, or with fewer than 5 the lowest credible adjusted ask; range per Method step 5.
+
+Verdict, first match wins:
+
+1. Too cheap to trust: new below 0.85 × attainable (any number of offers, also with a single reference price); used below 0.85 × the lowest credible adjusted ask (after the haggle cut). List the checks: exact variant, state (new, opened, refurbished), seller (IČO, rating, returns, Czech warranty). Say "good deal" only after they pass.
+2. At or below attainable: good deal.
+3. At or below usual: fair.
+4. At or below the top of the usual range: fair, within uncertainty.
+5. At or below range top × 1.10: convenience premium (warranty, speed, convenience).
+6. Above: overpaid.
+
+- Grade C or D: add "on weak evidence" to convenience premium and overpaid.
+- Only one reference price (new goods, e.g. the lowest price on a comparator): index = price ÷ attainable; ≤ 1.00 good deal, ≤ 1.05 fair, ≤ 1.15 convenience premium, above overpaid. Step 1 still applies first.
+- Absolute-gap floor: no verdict worse than fair unless the gap exceeds 200 CZK or one hour of the user's time; gap = price − range top, or price − attainable with one reference price.
+- Used, new-price test: a used item from a private seller has no warranty and no return; if the price is within ~15 % of new with warranty, say buying new is the better deal.
 - Gift or borrowed: no purchase price to judge; output the usual price at receipt (and replacement cost new for a borrowed item, the exposure if it is lost).
 - Security note: prefer used where it meets the need, except where supply-chain trust matters (hardware security keys, data-bearing media from unknown sellers); say so.
 
