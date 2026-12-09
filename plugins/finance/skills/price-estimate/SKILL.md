@@ -1,6 +1,6 @@
 ---
 name: price-estimate
-description: Set a fair internal price of a physical thing owned, used or managed by a household or small organization, by its state and the second-hand market. Use when buying (new or used: is the price fair), receiving a gift or borrowing, selling or disposing (asking price, walk-away price, sell or donate), comparing options (cost of ownership, residual value, buy or rent), valuing damage, loss or theft, and setting a value for insurance or securing an item at a site. Use it whenever the user asks what a thing is worth, what to pay or ask for it, or how much was lost, even without saying "price".
+description: Set a fair internal price of a physical thing owned, used or managed by a household or small organization, by its state and the second-hand market. Use when buying (new or used: is the price fair), receiving a gift or borrowing, selling or disposing (asking price, walk-away price, sell or donate), comparing options (cost of ownership, residual value, buy or rent), valuing damage, loss or theft, and setting a value for insurance or securing an item at a site. Use it whenever the user asks what a thing is worth, what to pay or ask for it, or how much was lost, even without saying "price". Also use it when the user asks whether any price is fair, including groceries, services, contracts and other things this version does not judge, so the reply says so.
 argument-hint: "[acquire|value|sell|compare|damage|insure] <item>"
 ---
 
@@ -8,7 +8,7 @@ argument-hint: "[acquire|value|sell|compare|damage|insure] <item>"
 
 Start every reply, also an out-of-scope one, with the line `Draft, not advice.`
 
-Scope: physical goods, new and used. Frequent consumables (groceries, drugstore), contracts and tariffs, services, travel, vehicles, collectables and real estate are not judged in this version: after the draft line say so in one line, give only the value types that still apply (for example replacement cost new), and stop.
+Scope: physical goods, new and used. Frequent consumables (groceries, drugstore), contracts and tariffs, services, travel, vehicles, collectables and real estate are not judged in this version: after the draft line say so in one line, give only the value types that still apply (for example replacement cost new) without amounts from memory, give no opinion on the price (fair, cheap, expensive, typical, in range), and stop.
 
 An internal price is not one number: each question needs its own value type. Never output a bare "value"; every amount carries its type, date, currency and VAT basis, method and confidence grade.
 
