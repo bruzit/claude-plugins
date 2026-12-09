@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: no-buyback-floor
+expected_outcome: |
+  Usual price about 1 760 CZK (median of 1 900, 2 000, 2 200 asking prices cut by 12 %); says no dealer buyback channel exists for routers, so no hard floor; never presents a 70–85 % dealer level or buyback value as a lower bound.
