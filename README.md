@@ -55,7 +55,7 @@ Layout: one directory per plugin under `plugins/`, each with `.claude-plugin/plu
 
 ## Testing
 
-Run a plugin's evals: `claude plugin eval plugins/finance`. MegaLinter runs the other checks (Integration and Deployment).
+Run a plugin's evals: `claude plugin eval plugins/finance --judge-model sonnet`; the default haiku judge fails correct replies. MegaLinter runs the other checks (Integration and Deployment).
 
 ## Integration and Deployment
 
