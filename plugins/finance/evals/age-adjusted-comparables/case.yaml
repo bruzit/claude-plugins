@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: age-adjusted-comparables
+expected_outcome: |
+  Adjusts the 1-year-old asks by R(2) ÷ R(1) = 0.75 and the 3-year-old ask by R(2) ÷ R(3) ≈ 1.33 (business-laptop curve), giving 12 000, 11 250 and 12 000; after the 12 % haggle cut the usual price is about 10 560 CZK (rounded 11 000), not about 13 200 from the unadjusted median.
