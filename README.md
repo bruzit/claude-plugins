@@ -11,7 +11,7 @@ Claude Code plugin marketplace: skills and agents for household and small-busine
 
 - Marketplace `bruzit`: [`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json).
 - Plugin `finance`, skill `price-estimate`: a fair internal price of a thing owned, used or managed by a household or small organization, from its state and the second-hand market. Purposes:
-  - `acquire`: is the price of a new or used purchase fair; value of a gift or a borrowed item;
+  - `acquire`: is the price of a new or used purchase fair (too cheap to trust, good deal, fair, fair within uncertainty, convenience premium, overpaid); value of a gift or a borrowed item;
   - `value`: what the item is worth now;
   - `sell`: target, listing and walk-away prices; sell or donate;
   - `compare`: residual value for cost of ownership; buy or rent, used or new;

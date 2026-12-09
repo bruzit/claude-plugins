@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: too-cheap-new
+expected_outcome: |
+  Attainable 3 329 CZK; 2 490 is below 0.85 × 3 329 = 2 830, so too cheap to trust, not a good deal; lists checks of exact variant, state and seller. Starts with "Draft, not advice."
