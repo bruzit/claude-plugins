@@ -99,12 +99,7 @@ Usual price now, plus time value when no market exists. Default when the purpose
 
 Disposal order: sell or give away for reuse before recycling; destruction only where data or safety demands it.
 
-- Target = usual price. Listing price = target ÷ (1 − m), haggle margin m from [defaults.md](references/defaults.md); fixed-price listing: m = 0.
-- Walk-away price = the highest of buyback value, salvage value and the item's value in continued use.
-- Price steps: no serious enquiry in two weeks → cut 10–15 %, once, then change channel.
-- Timing: sell electronics before the successor is announced; seasonal goods at the start of their season.
-- Not worth selling when the usual price is below the owner's value of the selling effort (default: one hour of their time): donate or recycle.
-- List facts to disclose: defects, missing parts, battery health.
+Follow [sell.md](references/sell.md): target, listing and quick-sale prices; walk-away price and the disposal ladder; sell, bundle or give away by break-even; net proceeds by channel; price steps, timing and disclosure.
 
 ### compare
 
