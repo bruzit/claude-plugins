@@ -53,6 +53,7 @@ Compare first, calculate second.
 | C     | Close comparables adjusted 10–20 %, fewer than 3, or curve and comparables more than 25 % apart | Adjusted median of the close comparables; curve only with fewer than 3 |
 | D     | No market (custom, very old, niche) and no applicable curve                                     | Time value, bounded below by salvage                                   |
 
+- Grades A and B need dated prices within ~90 days: open each listing page for its date, since search snippets show none; an undated price counts toward C at best.
 - Close comparable: the same model or the adjacent generation of the same line, total adjustment for state and completeness at most 20 % (the haggle cut does not count, here or in grade B). Others are context only.
 - With 3 or more close comparables the estimate is their adjusted median at any grade; the curve is the estimate only with fewer than 3.
 - Phones, tablets, computers, monitors, consoles: the curve applies only when the model, its direct successor or a same-class current equivalent is sold new, the base is a regular (not clearance) price and the item is at most 4 years old; otherwise write "curve not applicable". Other categories keep the curve. `compare` forecasts keep using the curve.
