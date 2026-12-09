@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.2](https://github.com/bruzit/claude-plugins/compare/v0.3.1...v0.3.2) (2026-12-09)
+
+### Bug Fixes
+
+* **finance:** load skill and give no verdict on out-of-scope prices ([76a0776](https://github.com/bruzit/claude-plugins/commit/76a0776abf95e9d74ef9b1587d9341f6dd7a228c))
+
 ## [0.3.1](https://github.com/bruzit/claude-plugins/compare/v0.3.0...v0.3.1) (2026-12-09)
 
 ### Bug Fixes
