@@ -61,7 +61,7 @@ Compare first, calculate second.
 - Point estimate: median of the adjusted asks after the haggle cut. Use the midpoint of the lower quartile and the median only when most asks you read yourself are older than 3 weeks or undated on the site; say so. Prices the user gives count as current on the valuation date; state this assumption.
 - Range: the data range after all cuts: fewer than 5 values min–max, 5 or more p25–p75. Quartiles by linear interpolation at position (n − 1) × p of the sorted values: with 5 values p25 is the 2nd and p75 the 4th. The fixed half-widths in [defaults.md](references/defaults.md) apply only without data (curve, time value). Uncertainty of a parameter (haggle margin, curve) goes on a separate line, never into the range.
 
-A buyback quote, where one exists, is a hard lower bound for A to C. A working item stays at or above its category floor unless obsolete or unrepairable.
+A buyback quote, where one exists, is a hard lower bound for A to C. Dealers buy back mainly phones, tablets, laptops, consoles and watches; for other categories (e.g. network gear) assume no buyback channel unless the user has a quote, and say no buyback floor exists instead of implying one. A working item stays at or above its category floor unless obsolete or unrepairable.
 
 Do the arithmetic with a tool (e.g. `python3 -c`), not in your head. Round results to 2 significant digits above 1 000, to 10 below.
 
