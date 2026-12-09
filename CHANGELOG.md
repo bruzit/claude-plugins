@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.4.0](https://github.com/bruzit/claude-plugins/compare/v0.3.2...v0.4.0) (2026-12-09)
+
+### Features
+
+* **finance:** add one buying verdict scale with a too-cheap check ([1dd59a1](https://github.com/bruzit/claude-plugins/commit/1dd59a18191a9f8ddaf775bf7e7b1cc4a41ff55a))
+
 ## [0.3.2](https://github.com/bruzit/claude-plugins/compare/v0.3.1...v0.3.2) (2026-12-09)
 
 ### Bug Fixes
