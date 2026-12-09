@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.1](https://github.com/bruzit/claude-plugins/compare/v0.3.0...v0.3.1) (2026-12-09)
+
+### Bug Fixes
+
+* **finance:** adjust comparables of another age by the retention curve ([95b23ad](https://github.com/bruzit/claude-plugins/commit/95b23ad78c97091dca21efb85152a98cc3df6d73))
+* **finance:** require listing dates for grades a and b ([1ae4428](https://github.com/bruzit/claude-plugins/commit/1ae44280af504ccf0f1e6fc49855fa6a2fdf4fd4))
+* **finance:** state exchange rate and date for foreign comparables ([ba84ad6](https://github.com/bruzit/claude-plugins/commit/ba84ad689b1e5f90da0ee771294920a834ac6c34))
+* **finance:** state no hard floor without a buyback channel ([72639cc](https://github.com/bruzit/claude-plugins/commit/72639cc25f4af1ceef0522e7394f76360231d6ac))
+
 ## [0.3.0](https://github.com/bruzit/claude-plugins/compare/v0.2.0...v0.3.0) (2026-12-08)
 
 ### Features
