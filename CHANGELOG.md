@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.6.0](https://github.com/bruzit/claude-plugins/compare/v0.5.0...v0.6.0) (2026-12-10)
+
+### Features
+
+* **finance:** mark price sources by access after a terms check ([88cfdd1](https://github.com/bruzit/claude-plugins/commit/88cfdd17aac5a9360e772b4a18c47d88f156cc69))
+
 ## [0.5.0](https://github.com/bruzit/claude-plugins/compare/v0.4.0...v0.5.0) (2026-12-10)
 
 ### Features
