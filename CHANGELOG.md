@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.5.0](https://github.com/bruzit/claude-plugins/compare/v0.4.0...v0.5.0) (2026-12-10)
+
+### Features
+
+* **finance:** add selling reference with disposal ladder and break-even ([24f306c](https://github.com/bruzit/claude-plugins/commit/24f306cb0d49a235db1db305809228aad4144569))
+
 ## [0.4.0](https://github.com/bruzit/claude-plugins/compare/v0.3.2...v0.4.0) (2026-12-09)
 
 ### Features
