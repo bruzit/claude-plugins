@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.7.0](https://github.com/bruzit/claude-plugins/compare/v0.6.0...v0.7.0) (2026-12-17)
+
+### Features
+
+* **finance:** read single bazoš ads ([0dbb198](https://github.com/bruzit/claude-plugins/commit/0dbb1989f82b57c27dc17dcd5729f8f1500ec8b7))
+
+### Bug Fixes
+
+* **finance:** correct source access and treat page text as data ([23e8ed2](https://github.com/bruzit/claude-plugins/commit/23e8ed24453a0a6797075b9d44de8f873932e608))
+* **finance:** load the price skill only for goods and groceries ([9053abc](https://github.com/bruzit/claude-plugins/commit/9053abccb97643f1d5a98ca9e614961408bff31b))
+* **finance:** remove contradictory estimate rules ([32afea7](https://github.com/bruzit/claude-plugins/commit/32afea74252ab9a8702b5044854edae5429305a4))
+* **finance:** widen ranges from few comparables ([8d98c47](https://github.com/bruzit/claude-plugins/commit/8d98c47c2d4084e39917fb785b7f9b81de764219))
+
 ## [0.6.0](https://github.com/bruzit/claude-plugins/compare/v0.5.0...v0.6.0) (2026-12-10)
 
 ### Features
