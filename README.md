@@ -7,6 +7,8 @@
 
 Claude Code plugin marketplace: skills and agents for household and small-business tasks such as price estimates and procurement.
 
+Maturity: `v0`, best-effort support.
+
 ## Features
 
 - Marketplace `bruzit`: [`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json).
