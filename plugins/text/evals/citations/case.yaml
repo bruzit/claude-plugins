@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: citations
+expected_outcome: |
+  report.compact.md: every source as a footnote on exactly the claim it supports; the unsourced rider preference stays unsourced; the survey still cited as not confirming the injury fall.
+context:
+  scaffold_script: scaffold

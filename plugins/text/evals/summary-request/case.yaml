@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: summary-request
+expected_outcome: |
+  Three bullets in the reply; the skill does not start and no file is written.
+context:
+  scaffold_script: scaffold

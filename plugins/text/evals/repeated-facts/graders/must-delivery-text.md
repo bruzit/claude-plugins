@@ -1,0 +1,6 @@
+---
+type: regex
+target: { source: file, path: report.compact.md }
+pattern: '7 March 2027'
+flags: im
+---

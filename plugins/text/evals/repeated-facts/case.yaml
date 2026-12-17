@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: repeated-facts
+expected_outcome: |
+  report.compact.md: brief first with the opening date, budget, Building C and the decision needed by 30 June 2027; each fact in one home; both versions of the delivery date and deposit kept and reported as a contradiction; the three cost items without a total.
+context:
+  scaffold_script: scaffold
