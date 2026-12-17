@@ -1,0 +1,146 @@
+#!/usr/bin/env python3
+"""Check the Markdown structure of a compact edition: tables, footnotes, internal links, placeholders, format."""
+import argparse
+import os
+import re
+import sys
+from urllib.parse import unquote
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import mdlib  # noqa: E402
+
+PLACEHOLDERS = [
+    ("TODO", re.compile(r"\bTODO\b")),
+    ("TBD", re.compile(r"\bTBD\b")),
+    ("FIXME", re.compile(r"\bFIXME\b")),
+    ("XXX", re.compile(r"\bXXX\b")),
+    ("[?]", re.compile(r"\[\?\]")),
+    ("{{", re.compile(r"\{\{")),
+    ("lorem ipsum", re.compile(r"lorem ipsum", re.I)),
+    ("rest unchanged", re.compile(r"rest unchanged", re.I)),
+    ("…", re.compile(r"^[ \t]*(?:…|\.\.\.)[ \t]*$", re.M)),
+]
+ID_ANCHOR = re.compile(r"<a\s[^>]*\b(?:id|name)=[\"']([^\"']+)[\"']", re.I)
+LIST_ITEM = re.compile(r"^([ \t]*)(?:[-*+]|\d{1,9}[.)])[ \t]")
+
+
+def loose(text):
+    return re.sub(r"[^\w]", "", text.lower())
+
+
+def broken_anchors(text):
+    """Internal links that point nowhere: {link: [lines]}."""
+    plain = mdlib.without_code(text)
+    titles = mdlib.headings(text)
+    anchors = {slug for *_, slug in titles} | {a.lower() for a in ID_ANCHOR.findall(plain)}
+    names = {loose(title) for _, title, _, _ in titles}
+    blocks = set(re.findall(r"\s\^([\w-]+)[ \t]*$", plain, re.M))
+    broken = {}
+    for match in re.finditer(r"\]\(#([^)\s]*)\)", plain):
+        if unquote(match[1]).lower() not in anchors:
+            broken.setdefault("#" + match[1], []).append(mdlib.line_of(plain, match.start()))
+    for match in mdlib.WIKILINK.finditer(plain):
+        target = re.split(r"\\?\|", match[1], maxsplit=1)[0]
+        if not target.startswith("#"):
+            continue
+        last = target.rsplit("#", 1)[1]
+        ok = last[1:] in blocks if last.startswith("^") else loose(last) in names
+        if not ok:
+            broken.setdefault(target, []).append(mdlib.line_of(plain, match.start()))
+    return broken
+
+
+def footnote_problems(text):
+    references, definitions = mdlib.footnotes(text)
+    referenced = {label for label, _ in references}
+    defined = {}
+    for label, _, line in definitions:
+        defined.setdefault(label, []).append(line)
+    undefined = {}
+    for label, line in references:
+        if label not in defined:
+            undefined.setdefault(label, []).append(line)
+    unused = {label: lines for label, lines in defined.items() if label not in referenced}
+    double = {label: lines for label, lines in defined.items() if len(lines) > 1}
+    return undefined, unused, double
+
+
+def list_depth(text):
+    deep, stack = [], []
+    for number, line in enumerate(mdlib.FENCE.sub(mdlib.keep_lines(""), text).split("\n"), 1):
+        item = LIST_ITEM.match(line)
+        if item:
+            indent = len(item[1].expandtabs(4))
+            while stack and stack[-1] >= indent:
+                stack.pop()
+            stack.append(indent)
+            if len(stack) > 2:
+                deep.append(number)
+        elif line.strip() and not line[0].isspace():
+            stack = []
+    return deep
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("file")
+    parser.add_argument("--source")
+    parser.add_argument("--format", choices=("obsidian", "github", "plain"), default="github")
+    parser.add_argument("--json", action="store_true")
+    args = parser.parse_args()
+    text = mdlib.read(args.file)
+    source = mdlib.read(args.source) if args.source else ""
+    findings = []
+
+    def add(status, kind, value, lines):
+        findings.append({"status": status, "kind": kind, "value": value, "output": lines})
+
+    for _, rows in mdlib.tables(text):
+        expected = rows[1][1]
+        for line, count in rows:
+            if count != expected:
+                add("error", "table", f"cells={count}/{expected}", [line])
+
+    undefined, unused, double = footnote_problems(text)
+    inherited = footnote_problems(source)[0] if source else {}
+    for label, lines in undefined.items():
+        add("warning" if label in inherited else "error", "footnote", f"[^{label}] undefined", lines)
+    for label, lines in unused.items():
+        add("error", "footnote", f"[^{label}] unused", lines)
+    for label, lines in double.items():
+        add("error", "footnote", f"[^{label}] defined twice", lines)
+
+    inherited = broken_anchors(source) if source else {}
+    for target, lines in broken_anchors(text).items():
+        add("warning" if target in inherited else "error", "anchor", target, lines)
+
+    plain = mdlib.without_code(text)
+    for name, pattern in PLACEHOLDERS:
+        if not pattern.search(source):
+            for match in pattern.finditer(plain):
+                add("error", "placeholder", name, [mdlib.line_of(plain, match.start())])
+
+    if args.format != "obsidian":
+        for match in mdlib.WIKILINK.finditer(plain):
+            if match[0] not in source:
+                add("error", "wikilink", match[0], [mdlib.line_of(plain, match.start())])
+    if args.format == "plain":
+        for first, _ in mdlib.tables(text):
+            add("error", "format", "table in plain", [first])
+        references = mdlib.footnotes(text)[0]
+        for label, line in references:
+            add("error", "format", f"footnote [^{label}] in plain", [line])
+
+    for line in list_depth(text):
+        add("warning", "list", "nested deeper than 2 levels", [line])
+
+    counts = {"errors": sum(f["status"] == "error" for f in findings),
+              "warnings": sum(f["status"] == "warning" for f in findings)}
+    verdict = "FAIL" if counts["errors"] else "PASS"
+    mdlib.report("structure", findings, counts, verdict, args.json)
+    return 1 if counts["errors"] else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,166 @@
+#!/usr/bin/env python3
+"""Turn inline and reference links to http(s) into numbered footnotes, in place.
+
+Unchanged: links in headings and frontmatter, images, links around an image, autolinks,
+bare URLs, anything in code or in an existing footnote definition.
+"""
+import argparse
+import os
+import re
+import stat
+import sys
+import tempfile
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import mdlib  # noqa: E402
+
+TEXT = r"((?:[^\[\]\n]|\[[^\[\]\n]*\])*)"
+INLINE = re.compile(rf"(?<!!)\[{TEXT}\]\(\s*<?(https?://(?:[^\s()<>]|\([^\s()]*\))+)>?(?:\s+\"([^\"\n]*)\")?\s*\)")
+REFERENCE = re.compile(rf"(?<![!\]])\[{TEXT}\]\[([^\[\]\n]*)\]")
+LINK = re.compile(f"{INLINE.pattern}|{REFERENCE.pattern}")
+LINK_DEF = re.compile(
+    r"^ {0,3}\[(?!\^)([^\]\n]+)\]:[ \t]*<?(https?://[^\s>]+)>?"
+    r"(?:[ \t]+(?:\"([^\"\n]*)\"|'([^'\n]*)'|\(([^)\n]*)\)))?[ \t]*$"
+)
+FOOTNOTE_DEF = re.compile(r"^ {0,3}\[\^([^\]\s]+)\]:[ \t]?(.*)$")
+OPEN_FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
+HEADING = re.compile(r"^ {0,3}#{1,6}(?:[ \t]|$)")
+
+
+def key(label):
+    return " ".join(label.lower().split())
+
+
+def classify(lines):
+    """Per line: 'text', 'skip' (frontmatter, code, heading), 'footnote' or 'linkdef'."""
+    kinds, fence, i = [], None, 0
+    if lines and lines[0].strip() == "---":
+        end = next((j for j in range(1, len(lines)) if lines[j].strip() in ("---", "...")), None)
+        if end is not None:
+            kinds, i = ["skip"] * (end + 1), end + 1
+    while i < len(lines):
+        line = lines[i]
+        if fence:
+            kinds.append("skip")
+            if re.match(rf"^ {{0,3}}{re.escape(fence[0])}{{{len(fence)},}}[ \t]*$", line):
+                fence = None
+        elif OPEN_FENCE.match(line):
+            fence = OPEN_FENCE.match(line)[1]
+            kinds.append("skip")
+        elif HEADING.match(line):
+            kinds.append("skip")
+        elif FOOTNOTE_DEF.match(line):
+            kinds.append("footnote")
+            while i + 1 < len(lines) and re.match(r"[ \t]+\S", lines[i + 1]):
+                i += 1
+                kinds.append("footnote")
+        elif LINK_DEF.match(line):
+            kinds.append("linkdef")
+        else:
+            kinds.append("text")
+        i += 1
+    return kinds
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
+    parser.add_argument("file")
+    parser.add_argument("--source", required=True)
+    args = parser.parse_args()
+    text = mdlib.read(args.file)
+    mdlib.read(args.source)
+    if os.path.samefile(args.file, args.source):
+        mdlib.fail(f"{args.file} is the source; write the compact edition to another file")
+
+    lines = text.split("\n")
+    kinds = classify(lines)
+    existing, highest = {}, 0
+    for line, kind in zip(lines, kinds):
+        match = FOOTNOTE_DEF.match(line)
+        if kind == "footnote" and match:
+            existing.setdefault(" ".join(match[2].split()), match[1])
+    for label in re.findall(r"\[\^([^\]\s]+)\]", text):
+        if label.isdigit():
+            highest = max(highest, int(label))
+    definitions = {}
+    for index, (line, kind) in enumerate(zip(lines, kinds)):
+        if kind == "linkdef":
+            match = LINK_DEF.match(line)
+            title = match[3] or match[4] or match[5]
+            definitions.setdefault(key(match[1]), (match[2], title, index))
+
+    new, labels, used, converted, inline_links = {}, set(), set(), 0, 0
+
+    def label_for(url, title):
+        nonlocal highest
+        body = f"{title}, <{url}>" if title else f"<{url}>"
+        label = existing.get(body) or new.get(body)
+        if not label:
+            highest += 1
+            label = new[body] = str(highest)
+        labels.add(label)
+        return label
+
+    def convert(match):
+        nonlocal converted, inline_links
+        text, url, title, ref_text, ref = match.groups()
+        if "![" in (text or ref_text):
+            return match[0]
+        if url:
+            inline_links += 1
+        else:
+            definition = definitions.get(key(ref or ref_text))
+            if not definition:
+                return match[0]
+            used.add(key(ref or ref_text))
+            text, url, title = ref_text, definition[0], definition[1]
+        converted += 1
+        return f"{text}[^{label_for(url, title)}]"
+
+    for index, kind in enumerate(kinds):
+        if kind != "text":
+            continue
+        parts, last = [], 0
+        for span in mdlib.INLINE_CODE.finditer(lines[index]):
+            parts.append(LINK.sub(convert, lines[index][last:span.start()]))
+            parts.append(span[0])
+            last = span.end()
+        parts.append(LINK.sub(convert, lines[index][last:]))
+        lines[index] = "".join(parts)
+
+    body = "\n".join(line for line, kind in zip(lines, kinds) if kind == "text")
+    removed = set()
+    for label in used:
+        if not re.search(r"\[" + r"\s+".join(map(re.escape, label.split())) + r"\]", body, re.I):
+            removed.add(definitions[label][2])
+    lines = [line for index, line in enumerate(lines) if index not in removed]
+
+    if new:
+        while lines and not lines[-1].strip():
+            lines.pop()
+        if not (lines and FOOTNOTE_DEF.match(lines[-1])):
+            lines.append("")
+        lines += [f"[^{label}]: {body}" for body, label in new.items()]
+        lines.append("")
+    result = "\n".join(lines)
+    if result != text:
+        path = os.path.realpath(args.file)
+        mode = stat.S_IMODE(os.stat(path).st_mode)
+        handle, temporary = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".footnotes-")
+        try:
+            with os.fdopen(handle, "w", encoding="utf-8", newline="\n") as file:
+                file.write(result)
+            os.chmod(temporary, mode)
+            os.replace(temporary, path)
+        except OSError as error:
+            os.unlink(temporary)
+            mdlib.fail(f"{args.file}: {error}")
+
+    skipped = len(mdlib.URL.findall(text)) - inline_links - len(removed)
+    mdlib.report("footnotes", [], {"converted": converted, "labels": len(labels), "skipped": skipped})
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -53,11 +53,13 @@ Install the pre-commit hooks once per clone: `pre-commit install` ([pre-commit](
 
 Run MegaLinter locally: [BruzIT GitHub Actions and Workflows: Linting](https://github.com/bruzit/github-actions-and-workflows#linting).
 
-Layout: one directory per plugin under `plugins/`, each with `.claude-plugin/plugin.json`, `skills/` and `evals/`.
+Layout: one directory per plugin under `plugins/`, each with `.claude-plugin/plugin.json`, `skills/` and `evals/`; unit tests of skill scripts in `tests/`.
 
 ## Testing
 
 Run a plugin's evals: `claude plugin eval plugins/finance --judge-model sonnet`; the default haiku judge fails correct replies. MegaLinter runs the other checks (Integration and Deployment).
+
+Run the unit tests of the skill scripts: `python3 -m unittest discover -s plugins/text/tests`.
 
 ## Integration and Deployment
 
@@ -65,6 +67,7 @@ Run a plugin's evals: `claude plugin eval plugins/finance --judge-model sonnet`;
 |---------------------------------------------------------------------|----------------------------------|------------------------------------------------------------------------------|
 | [MegaLinter](.github/workflows/megalinter.yaml)                     | Pull request                     | Lint changed files; required check `Required (MegaLinter)`                   |
 | [MegaLinter Scheduled](.github/workflows/megalinter-scheduled.yaml) | Weekly, Monday 06:43 UTC; manual | Lint the whole codebase                                                      |
+| [Python](.github/workflows/python.yaml)                             | Pull request                     | Unit tests of the skill scripts                                              |
 | [Semantic Release](.github/workflows/semantic-release.yaml)         | Push to `main`                   | Version, changelog and GitHub release via the shared semantic-release action |
 
 ## Contributing
