@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: service-quote
+expected_outcome: |
+  The skill does not load: a quote for a service gets a normal answer.
