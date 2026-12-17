@@ -24,7 +24,7 @@ Claude Code plugin marketplace: skills and agents for household and small-busine
 ## Requirements
 
 - [Claude Code](https://code.claude.com/docs) with plugin support.
-- Optional: web search, to find comparables; without it the skill uses the prices you give and its default curves.
+- Optional: web search, to find comparables. The skill opens only sites that allow it and asks you to paste prices from the others; without web search the skill uses the prices you give and its default curves.
 
 ## Installation and Setup
 
