@@ -15,10 +15,10 @@ Walk-away = the highest of: a buyback quote, salvage value, and the value in con
 - No buyback channel for the category: ask what keeping the item is worth (default 0 if it is already replaced); grade D. The dealer level in defaults.md (70–85 %) is not a walk-away price.
 - When nobody pays, the floor is the cheapest rung of the disposal ladder that takes the item:
    1. Hand-down to family or friends: 0.
-   2. Donation (charity, reuse centre): −0.25 h × v (a quarter of an hour).
-   3. Free listing "za odvoz" (pick-up for free): −0.5 h × v household, −1 h × v business.
+   2. Donation (charity, reuse centre): −v ÷ 4 (a quarter of an hour).
+   3. Free listing "za odvoz" (pick-up for free): −v ÷ 2 household, −v business.
    4. Take-back or municipal collection yard: transport only.
-   5. Paid clearance: −disposal cost, minimum charge applies.
+   5. Paid clearance: −disposal cost, minimum charge applies. Destruction only where data or safety demands it.
 - A walk-away price below zero is allowed only on this ladder.
 
 ## Sell, bundle or give away

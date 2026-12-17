@@ -58,12 +58,8 @@ Asking prices close 10–20 % lower: Vinted sales median 18 % under list, items 
 | 1 500 CZK or more, exact-model mass-market (phones, tablets, consoles, LEGO sets) with 5+ asks of the identical model | 0.10              |
 | Fixed price ("cena pevná")                                                                                            | 0                 |
 
-Laptops and everything else take the general tier. The same m cuts asking comparables when buying.
+The same m cuts asking comparables when buying.
 
 ## Channel levels
 
 Relative to the usual price (private sale): dealer buyback ~70–85 %; dealer used stock with warranty above it (an upper bound for a private price).
-
-## Ranges
-
-Only without data (curve, time value); otherwise the range comes from the data (SKILL.md, Method step 5). Proposed half-widths around the estimate: grade A ±10 %, B ±15 %, C ±25 %, D ±40 %.
