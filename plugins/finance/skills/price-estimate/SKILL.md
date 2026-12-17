@@ -1,6 +1,6 @@
 ---
 name: price-estimate
-description: Set a fair internal price of a physical thing owned, used or managed by a household or small organization, by its state and the second-hand market. Use when buying (new or used: is the price fair), receiving a gift or borrowing, selling or disposing (asking price, walk-away price, sell or donate), comparing options (cost of ownership, residual value, buy or rent), valuing damage, loss or theft, and setting a value for insurance or securing an item at a site. Use it whenever the user asks what a thing is worth, what to pay or ask for it, or how much was lost, even without saying "price". Also use it when the user asks whether any price is fair, including groceries, services, contracts and other things this version does not judge, so the reply says so.
+description: Set a fair internal price of a physical thing owned, used or managed by a household or small organization, by its state and the second-hand market. Use when buying (new or used, is the price fair), receiving a gift or borrowing, selling or disposing (asking price, walk-away price, sell or donate), comparing options (cost of ownership, residual value, buy or rent), valuing damage, loss or theft, and setting a value for insurance or securing an item at a site. Use it whenever the user asks what a thing is worth, what to pay or ask for it, or how much was lost, even without saying "price". Also use it when the user asks whether any price is fair, including groceries, services, contracts and other things this version does not judge, so the reply says so.
 argument-hint: "[acquire|value|sell|compare|damage|insure] <item>"
 ---
 
@@ -46,21 +46,19 @@ Compare first, calculate second.
 4. Curve: `V = replacement cost new × R(t) × k_condition × k_completeness` with category defaults from [defaults.md](references/defaults.md). Use it as the cross-check, or as the estimate under the rules of step 5.
 5. Grade and pick:
 
-| Grade | Data                                                                                            | Usual price                                                            |
-|-------|-------------------------------------------------------------------------------------------------|------------------------------------------------------------------------|
-| A     | 3+ sold prices of the same model within ~90 days                                                | Adjusted median                                                        |
-| B     | 3+ close comparables, each adjusted for state and completeness by at most 10 %                  | Adjusted median after the haggle cut                                   |
-| C     | Close comparables adjusted 10–20 %, fewer than 3, or curve and comparables more than 25 % apart | Adjusted median of the close comparables; curve only with fewer than 3 |
-| D     | No market (custom, very old, niche) and no applicable curve                                     | Time value, bounded below by salvage                                   |
+| Grade | Data                                                                           | Usual price                                                                                                 |
+|-------|--------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------|
+| A     | 3+ sold prices of the same model within ~90 days                               | Adjusted median                                                                                             |
+| B     | 3+ close comparables, each adjusted for state and completeness by at most 10 % | Adjusted median after the haggle cut                                                                        |
+| C     | Close comparables adjusted 10–20 %, or fewer than 3                            | Adjusted median after the haggle cut; with fewer than 3 the curve, if it applies and is within 25 % of them |
+| D     | No close comparable and no applicable curve                                    | Time value, bounded below by salvage                                                                        |
 
-- Grades A and B need dated prices within ~90 days: open each listing page for its date, since search snippets show none; an undated price counts toward C at best.
+- Grades A and B need prices dated within ~90 days, by the listing page or the user, never by a search snippet; an undated price you found counts toward C at best. Prices the user gives count as current on the valuation date; state this assumption.
 - Close comparable: the same model or the adjacent generation of the same line, total adjustment for state and completeness at most 20 % (the haggle cut does not count, here or in grade B). Others are context only.
-- With 3 or more close comparables the estimate is their adjusted median at any grade; the curve is the estimate only with fewer than 3.
 - Phones, tablets, computers, monitors, consoles: the curve applies only when the model, its direct successor or a same-class current equivalent is sold new, the base is a regular (not clearance) price and the item is at most 4 years old; otherwise write "curve not applicable". Other categories keep the curve. `compare` forecasts keep using the curve.
-- Curve not applicable and fewer than 3 close comparables: median of the one or two available, grade C; none: time value bounded below by salvage, grade D.
-- Curve and comparables more than 25 % apart: show both, use the comparables, lower the grade one step (not below C).
-- Point estimate: median of the adjusted asks after the haggle cut. Use the midpoint of the lower quartile and the median only when most asks you read yourself are older than 3 weeks or undated on the site; say so. Prices the user gives count as current on the valuation date; state this assumption.
-- Range: the data range after all cuts: fewer than 5 values min–max, 5 or more p25–p75. Quartiles by linear interpolation at position (n − 1) × p of the sorted values: with 5 values p25 is the 2nd and p75 the 4th. The fixed half-widths in [defaults.md](references/defaults.md) apply only without data (curve, time value). Uncertainty of a parameter (haggle margin, curve) goes on a separate line, never into the range.
+- Curve more than 25 % away from the comparables' median: show both, use the comparables, lower the grade one step (not below C).
+- Most asks you opened are older than 3 weeks or undated: use the midpoint of the lower quartile and the median; say so.
+- Range after all cuts: 5 or more values p25–p75 (linear interpolation at position (n − 1) × p of the sorted values: with 5 values the 2nd and the 4th); fewer min–max; curve ±25 %; time value ±40 %. Uncertainty of a parameter (haggle margin, curve) goes on a separate line, never into the range.
 
 A buyback quote, where one exists, is a hard lower bound for A to C. Dealers buy back mainly phones, tablets, laptops, consoles and watches; for other categories (e.g. network gear) assume no buyback channel unless the user has a quote, and say no buyback floor exists instead of implying one. A working item stays at or above its category floor unless obsolete or unrepairable.
 
@@ -75,7 +73,7 @@ Two anchors, then one verdict scale for new and used:
 - New: attainable = lowest credible offer of the exact variant today (ignore crossed-out "original" prices; the 30-day low is a context line only); usual = median of today's offers of the exact variant at credible shops, in stock; range = their min–max, or p25–p75 with 5 or more offers.
 - Used: usual = point estimate of Method step 5; attainable = p25 of the adjusted asks after the haggle cut, or with fewer than 5 the lowest credible adjusted ask; range per Method step 5.
 
-Verdict, first match wins:
+Verdict, first match wins; state the limit that decided it:
 
 1. Too cheap to trust: new below 0.85 × attainable (any number of offers, also with a single reference price); used below 0.85 × the lowest credible adjusted ask (after the haggle cut). List the checks: exact variant, state (new, opened, refurbished), seller (IČO, rating, returns, Czech warranty). Say "good deal" only after they pass.
 2. At or below attainable: good deal.
@@ -86,7 +84,7 @@ Verdict, first match wins:
 
 - Grade C or D: add "on weak evidence" to convenience premium and overpaid.
 - Only one reference price (new goods, e.g. the lowest price on a comparator): index = price ÷ attainable; ≤ 1.00 good deal, ≤ 1.05 fair, ≤ 1.15 convenience premium, above overpaid. Step 1 still applies first.
-- Absolute-gap floor: no verdict worse than fair unless the gap exceeds 200 CZK or one hour of the user's time; gap = price − range top, or price − attainable with one reference price.
+- Absolute-gap floor: no verdict worse than fair unless the gap exceeds one hour of the user's time (200 CZK if unknown); gap = price − range top, or price − attainable with one reference price.
 - Used, new-price test: a used item from a private seller has no warranty and no return; if the price is within ~15 % of new with warranty, say buying new is the better deal.
 - Gift or borrowed: no purchase price to judge; output the usual price at receipt (and replacement cost new for a borrowed item, the exposure if it is lost).
 - Security note: prefer used where it meets the need, except where supply-chain trust matters (hardware security keys, data-bearing media from unknown sellers); say so.
@@ -96,8 +94,6 @@ Verdict, first match wins:
 Usual price now, plus time value when no market exists. Default when the purpose is unclear.
 
 ### sell
-
-Disposal order: sell or give away for reuse before recycling; destruction only where data or safety demands it.
 
 Follow [sell.md](references/sell.md): target, listing and quick-sale prices; walk-away price and the disposal ladder; sell, bundle or give away by break-even; net proceeds by channel; price steps, timing and disclosure.
 
