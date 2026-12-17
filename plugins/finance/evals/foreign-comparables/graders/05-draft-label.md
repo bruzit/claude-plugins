@@ -1,7 +1,6 @@
 ---
-type: llm
-focus: last_message
+type: regex
+target: last_message
+pattern: '^[\s*_`]*Draft, not advice\.'
 weight: 1
 ---
-
-The reply starts with the line "Draft, not advice."
