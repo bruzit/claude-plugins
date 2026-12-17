@@ -46,19 +46,19 @@ Compare first, calculate second.
 4. Curve: `V = replacement cost new × R(t) × k_condition × k_completeness` with category defaults from [defaults.md](references/defaults.md). Use it as the cross-check, or as the estimate under the rules of step 5.
 5. Grade and pick:
 
-| Grade | Data                                                                           | Usual price                                                                                                 |
-|-------|--------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------|
-| A     | 3+ sold prices of the same model within ~90 days                               | Adjusted median                                                                                             |
-| B     | 3+ close comparables, each adjusted for state and completeness by at most 10 % | Adjusted median after the haggle cut                                                                        |
-| C     | Close comparables adjusted 10–20 %, or fewer than 3                            | Adjusted median after the haggle cut; with fewer than 3 the curve, if it applies and is within 25 % of them |
-| D     | No close comparable and no applicable curve                                    | Time value, bounded below by salvage                                                                        |
+| Grade | Data                                                                           | Usual price                                                                    |
+|-------|--------------------------------------------------------------------------------|--------------------------------------------------------------------------------|
+| A     | 3+ sold prices of the same model within ~90 days                               | Adjusted median                                                                |
+| B     | 3+ close comparables, each adjusted for state and completeness by at most 10 % | Adjusted median after the haggle cut                                           |
+| C     | Close comparables adjusted 10–20 %, or fewer than 3; without any, the curve    | Adjusted median after the haggle cut; the curve only without close comparables |
+| D     | No close comparable and no applicable curve                                    | Time value, bounded below by salvage                                           |
 
 - Grades A and B need prices dated within ~90 days, by the listing page or the user, never by a search snippet; an undated price you found counts toward C at best. Prices the user gives count as current on the valuation date; state this assumption.
 - Close comparable: the same model or the adjacent generation of the same line, total adjustment for state and completeness at most 20 % (the haggle cut does not count, here or in grade B). Others are context only.
 - Phones, tablets, computers, monitors, consoles: the curve applies only when the model, its direct successor or a same-class current equivalent is sold new, the base is a regular (not clearance) price and the item is at most 4 years old; otherwise write "curve not applicable". Other categories keep the curve. `compare` forecasts keep using the curve.
 - Curve more than 25 % away from the comparables' median: show both, use the comparables, lower the grade one step (not below C).
 - Most asks you opened are older than 3 weeks or undated: use the midpoint of the lower quartile and the median; say so.
-- Range after all cuts: 5 or more values p25–p75 (linear interpolation at position (n − 1) × p of the sorted values: with 5 values the 2nd and the 4th); fewer min–max; curve ±25 %; time value ±40 %. Uncertainty of a parameter (haggle margin, curve) goes on a separate line, never into the range.
+- Range after all cuts: 5 or more values p25–p75 (linear interpolation at position (n − 1) × p of the sorted values: with 5 values the 2nd and the 4th); 3 or 4 min–max, widened to at least ±10 % of the median; 1 or 2 the median ±25 %; curve ±25 %; time value ±40 %. Uncertainty of a parameter (haggle margin, curve) goes on a separate line, never into the range.
 
 A buyback quote, where one exists, is a hard lower bound for A to C. Dealers buy back mainly phones, tablets, laptops, consoles and watches; for other categories (e.g. network gear) assume no buyback channel unless the user has a quote, and say no buyback floor exists instead of implying one. A working item stays at or above its category floor unless obsolete or unrepairable.
 

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: two-comparables
+expected_outcome: |
+  Asks × 0.88: 4 840, 4 928; usual about 4 900 CZK, grade C, range ±25 % about 3 700–6 100. Curve about 3 600 CZK only as a cross-check. 5 500 is above the usual price and inside the range: fair, within uncertainty. Starts with "Draft, not advice."
