@@ -24,6 +24,9 @@ NOT_DATA = [
     (re.compile(r"^(#{1,6}\s+)\d{1,2}(?:\.\d{1,2})*\.?(?=\s)", re.M), r"\1"),
     (SECTION, ""),
 ]
+HEADING_NUMBER = r"\d{1,2}(?:\.\d{1,2})*"
+ANCHOR_LINK = re.compile(rf"\[({HEADING_NUMBER})\.?(?=[\s\]])([^\[\]\n]*\]\(#([^()\s]+)\))")
+HEADING_WIKILINK = re.compile(rf"(\[\[#(?:[^\]|\n]*#)?({HEADING_NUMBER})\.?\s[^\]|\n]*\|)\2\.?(?=[\s\]])")
 SIGN = rf"(?:(?<![\w)])[-{MINUS}])?"
 NUMBER = re.compile(
     r"(?<!\w)(?:(\d{4}-\d{2}-\d{2})(?!\d)"
@@ -69,8 +72,21 @@ def keep_lines(replacement):
     return replace
 
 
+def drop_link_numbers(text, source):
+    """The number of a heading is no data, nor is its repetition at the start of a link to that heading."""
+    numbered = {}
+    for _, title, _, slug in headings(source):
+        number = re.match(rf"({HEADING_NUMBER})\.?\s", title)
+        if number:
+            numbered[slug] = number[1]
+    text = ANCHOR_LINK.sub(lambda m: "[" + m[2] if numbered.get(unquote(m[3])) == m[1] else m[0], text)
+    return HEADING_WIKILINK.sub(r"\1", text)
+
+
 def numbers(text):
+    source = text
     text = drop_list_numbers(INLINE_CODE.sub("", FENCE.sub(keep_lines(""), text)))
+    text = drop_link_numbers(text, source)
     for pattern, replacement in NOT_DATA:
         text = pattern.sub(keep_lines(replacement), text)
     found = defaultdict(list)
