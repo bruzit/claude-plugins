@@ -22,15 +22,15 @@ Find what this session would leave behind, propose a home for every item, act on
 
 Go through the whole conversation, then look at the real state; memory alone is not enough. If the conversation was compacted, search the user's messages and your own promises in the transcript, `~/.claude/projects/*/${CLAUDE_SESSION_ID}.jsonl`. Not readable: that part is "not checked" in the report.
 
-| Source | Items |
-|---|---|
-| Conversation | questions without an answer, on both sides; requests done in part or not at all; "later", "next", "I will"; failed or skipped checks; claims never verified; findings outside the task |
-| Running | background commands, monitors, subagents, scheduled prompts of this session; background sessions it started (`claude agents --json --all`) |
+| Source                                        | Items                                                                                                                                                                                              |
+|-----------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Conversation                                  | questions without an answer, on both sides; requests done in part or not at all; "later", "next", "I will"; failed or skipped checks; claims never verified; findings outside the task             |
+| Running                                       | background commands, monitors, subagents, scheduled prompts of this session; background sessions it started (`claude agents --json --all`)                                                         |
 | Git, in every repository and worktree touched | `git status --short --branch --ignored`, `git stash list`, `git worktree list`, `git log HEAD --branches --not --remotes --oneline --decorate` (commits on no remote, also of a detached worktree) |
-| Pull requests opened or pushed to | state, draft, checks, unanswered comments |
-| Plans and task lists worked on | steps done but not marked, steps left |
-| Files | results, backups and notes in temporary folders that exist nowhere else; stray files in repositories |
-| Machine | servers, containers, test installs and settings started or changed for a test |
+| Pull requests opened or pushed to             | state, draft, checks, unanswered comments                                                                                                                                                          |
+| Plans and task lists worked on                | steps done but not marked, steps left                                                                                                                                                              |
+| Files                                         | results, backups and notes in temporary folders that exist nowhere else; stray files in repositories                                                                                               |
+| Machine                                       | servers, containers, test installs and settings started or changed for a test                                                                                                                      |
 
 ## 2. Propose
 
