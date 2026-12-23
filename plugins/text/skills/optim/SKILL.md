@@ -26,12 +26,17 @@ If a rule stands against brevity, the rule wins.
 
 ## Steps
 
+Run the scripts, do not read them; `--help` lists their options. Read one only when its result looks wrong.
+
 1. Choose the format: the user's argument; else `obsidian` if the source has wikilinks or a parent directory holds `.obsidian`; else `github`. Read [formats.md](references/formats.md). If the source is neither Markdown nor plain text, say that this skill handles only those, write nothing and stop.
 2. Run `python3 "${CLAUDE_SKILL_DIR}/scripts/stats" SOURCE`. Under 300 words: say that compacting does not pay off and ask whether to go on; write nothing unless the user confirms.
 3. Read the whole source. Go through it section by section and note its hedged or conditional claims, who each claim comes from, exceptions, repeated facts and contradictions. These are what a rewrite loses first.
+   - Already terse? Only if step 2 printed `prose` of 50 % or less and `sentence_words` of 10 or less: estimate from your notes the share of words that can go (repeated facts, introductions, transitions). Under about 10 %: say that the document is already terse, give the expected reduction and what would still improve (brief first, order), and ask whether to go on; write nothing unless the user confirms.
+   - Do not ask when the user wants another order or structure, or already said to go on, for example at step 2: continue, and give the expected and the reached reduction in the report.
+   - Do not ask either when nobody can answer: go on with every step and report both reductions in the same way. This counts only if your instructions or the request show it: another agent gave you the task, the session is called non-interactive or unattended, or you are told not to ask. A missing question tool alone does not show it. When unsure, ask.
 4. Write the output to a new file beside the source (name in formats.md, or the user's). If it exists, ask before overwriting. Keep every link inline, right after its claim. Over 5,000 words: write it section by section.
 5. Except in `plain`: run `python3 "${CLAUDE_SKILL_DIR}/scripts/footnotes" OUTPUT --source SOURCE`. Never number or move footnotes by hand.
-6. Run `python3 "${CLAUDE_SKILL_DIR}/scripts/coverage" SOURCE OUTPUT` and `python3 "${CLAUDE_SKILL_DIR}/scripts/structure" OUTPUT --source SOURCE --format FORMAT`. Fix the output and run again until both pass. Use `--accept` only for a false alarm you can explain, and name it in the report.
+6. Run `python3 "${CLAUDE_SKILL_DIR}/scripts/coverage" SOURCE OUTPUT` and `python3 "${CLAUDE_SKILL_DIR}/scripts/structure" OUTPUT --source SOURCE --format FORMAT`. Fix the output and run again until both pass. Use `--accept KIND:VALUE` only for a false alarm you can explain, and name it in the report.
 7. Review the wording against [review.md](references/review.md):
    - under 1,000 source words: do it yourself, as a separate pass over both files;
    - from 1,000 words, or when the user asks: start independent `general-purpose` agents, one per started 5,000 source words, in parallel. Give each the paths of review.md, source and output, and its source sections; do not tell them what you changed. Without an agent tool do it yourself and say so.

@@ -30,6 +30,14 @@ class Stats(unittest.TestCase):
         self.assertIn("words=5 footnote_words=2 minutes=0.0", result.stdout)
         self.assertEqual(result.stdout.splitlines()[-1], "RESULT stats source_words=5")
 
+    def test_shape(self):
+        (self.dir / "a.md").write_text("# Not counted here\n\nFour words of prose. Six more words\nin this one.\n\n"
+                                       "- two words\n  wrapped line\n\n  same item\n\n| a | b |\n|---|---|\n| c | d |\n\n"
+                                       "```text\ncode is left out\n```\n\nLast two: words here.\n")
+        self.assertIn("words=32 footnote_words=0 minutes=0.1 prose=44% sentence_words=3.3", self.run_stats("a.md").stdout)
+        (self.dir / "b.md").write_text("| a | b |\n|---|---|\n| c | d |\n")
+        self.assertIn("prose=0% sentence_words=0.0", self.run_stats("b.md").stdout)
+
     def test_errors(self):
         result = self.run_stats("none.md")
         self.assertEqual(result.returncode, 2)
