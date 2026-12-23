@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.7.1](https://github.com/bruzit/claude-plugins/compare/v0.7.0...v0.7.1) (2026-12-23)
+
+### Performance Improvements
+
+* **finance:** read price sources only for a search and search in one go ([41b903c](https://github.com/bruzit/claude-plugins/commit/41b903cfe735c6c7e22bc447c121030e1dcc0a97))
+
 ## [0.7.0](https://github.com/bruzit/claude-plugins/compare/v0.6.0...v0.7.0) (2026-12-17)
 
 ### Features
