@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Count words and reading time of a source document and, optionally, its compact edition."""
+"""Count words and reading time of a source document and, optionally, its compact edition.
+
+prose: share of words outside headings, tables, lists and code.
+sentence_words: mean words between two sentence marks (. ! ? : ;), in prose and lists.
+Low values of both hint at an already terse text; they do not see repeated facts.
+"""
 import argparse
 import os
 import re
@@ -10,6 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import mdlib  # noqa: E402
 
 FRONTMATTER = re.compile(r"\A---\n.*?\n---[ \t]*(?:\n|\Z)", re.S)
+LIST_ITEM = re.compile(r"[ \t>]*(?:[-*+]|\d{1,9}[.)])[ \t]")
 
 
 def words(text):
@@ -19,15 +25,39 @@ def words(text):
     return sum(1 for word in text.split() if re.search(r"[^\W_]", word))
 
 
+def shape(text):
+    """Words of prose, mean words per sentence in prose and lists."""
+    prose, running, in_list, blank = [], [], False, True
+    for line in mdlib.FENCE.sub("", FRONTMATTER.sub("", text)).split("\n"):
+        bare = line.lstrip(" \t>")
+        if not bare or bare[0] in "#|":
+            running.append("")
+            in_list = in_list and not bare
+        else:
+            if LIST_ITEM.match(line):
+                running.append("")
+                in_list = True
+            elif blank and line[0] not in " \t":
+                in_list = False
+            running.append(line)
+            if not in_list:
+                prose.append(line)
+        blank = not bare
+    counts = [n for n in map(words, re.split(r"(?<=[.!?:;])\s+|\n\n+", "\n".join(running))) if n]
+    return words("\n".join(prose)), sum(counts) / len(counts) if counts else 0.0
+
+
 def measure(path, wpm):
     text = mdlib.read(path)
     total = words(text)
+    prose, sentence = shape(text)
     notes = sum(words(body) for _, body, _ in mdlib.footnotes(text)[1])
-    return {"file": path, "words": total, "footnote_words": notes, "minutes": round(total / wpm, 1)}
+    return {"file": path, "words": total, "footnote_words": notes, "minutes": round(total / wpm, 1),
+            "prose_percent": round(100 * prose / total) if total else 0, "sentence_words": round(sentence, 1)}
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("source")
     parser.add_argument("output", nargs="?")
     parser.add_argument("--wpm", type=int, default=238)
@@ -44,7 +74,8 @@ def main():
         counts["reduction"] = f"{ratio * 100:.1f}%"
     if not args.json:
         for side, data in zip(("source", "output"), files):
-            print(f"{side} {data['file']} words={data['words']} footnote_words={data['footnote_words']} minutes={data['minutes']}")
+            print(f"{side} {data['file']} words={data['words']} footnote_words={data['footnote_words']} minutes={data['minutes']} "
+                  f"prose={data['prose_percent']}% sentence_words={data['sentence_words']}")
     mdlib.report("stats", files if args.json else [], counts, None, args.json)
     return 0
 
