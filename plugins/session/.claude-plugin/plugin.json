@@ -1,0 +1,4 @@
+{
+  "name": "session",
+  "description": "Close a working session cleanly: everything unresolved is listed, settled or handed over, and checked before you leave."
+}
