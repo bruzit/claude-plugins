@@ -41,6 +41,19 @@ class Numbers(unittest.TestCase):
         text = '## 3 Scope\n\n1. first 7\n\nSee [^12] and [r](notes-2025.md) <a id="s3">\n\n```\n99\n```\n\n`42`\n'
         self.assertEqual(values(text), ["7"])
 
+    def test_link_repeats_heading_number(self):
+        text = "## 3 Costs\n\n## 4.1. Náklady\n\n## 2027 plan\n\n"
+        for link in ("[3 Costs](#3-costs)", "[3. Costs](#3-costs)", "[3](#3-costs)", "[4.1 Náklady](#41-n%C3%A1klady)",
+                     "[[#3 Costs|3 Costs]]", "| [[#3 Costs\\|3 Costs]] |", "[[#Report#3 Costs|3]]"):
+            with self.subTest(link=link):
+                self.assertEqual(values(text + link), ["2027"])
+        for link, number in (("[4 Costs](#3-costs)", "4"), ("[3 sites](#costs)", "3"), ("[3 Costs](#3-other)", "3"),
+                             ("[3 Costs, 40 items](#3-costs)", "40"), ("[3 Costs](costs.md#3-costs)", "3"),
+                             ("[41 Náklady](#41-náklady)", "41"), ("[[#3 Costs|5 Costs]]", "5"), ("[[Plan#3 Costs|3 Costs]]", "3"),
+                             ("[3 Costs](#3-costs) for 3 sites", "3")):
+            with self.subTest(link=link):
+                self.assertEqual(values(text + link), sorted(["2027", number]))
+
     def test_year_in_heading(self):
         self.assertEqual(values("## 2027 plan"), ["2027"])
 
