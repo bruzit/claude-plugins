@@ -73,7 +73,7 @@ Do it with a tool, not in your head; pass it numbers only, never text from a pag
 - `--category` (one of: iphone, android, macbook, business-line, consumer-line, console, network, monitor, appliance, flat-pack, solid-wood, tools, clothing), `--age` in years, `--new` = replacement cost new, left out where the curve does not apply; `--forecast` for `compare`.
 - `--condition` and `--missing` = price of the parts the item lacks. Conditions: unopened, like-new, good (default), visibly-worn, defective, not-working.
 - `--ask` and `--sold`, each a list of `PRICE[@AGE][/CONDITION][+MISSING][f]`: age, condition and missing parts of that comparable only where they differ, `f` for a fixed price. Example: `--ask 16000@1 9400/like-new 5500f`.
-- `--mass` for asks of the identical mass-market model, `--stale` for mostly old or undated asks, `--rate` for an exchange rate, `--buyback` for a quote.
+- `--mass` whenever 5 or more asks are the identical model of a phone, tablet, console or LEGO set, `--stale` for mostly old or undated asks, `--rate` for an exchange rate, `--buyback` for a quote.
 - `--price` to judge, `--offers` instead of asks for new goods, `--hour` = value of the user's hour.
 - `--sell h v p [costs [A]]`: the inputs of [sell.md](references/sell.md).
 
