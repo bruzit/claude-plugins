@@ -6,6 +6,7 @@ on:
     paths:
       - .github/workflows/python.yaml
       - plugins/*/skills/*/scripts/**
+      - plugins/finance/skills/**
       - plugins/*/tests/**
 
 permissions:
@@ -21,4 +22,6 @@ jobs:
         with:
           persist-credentials: false
       - name: Run unit tests
-        run: python3 -m unittest discover -s plugins/text/tests -v
+        run: |
+          python3 -m unittest discover -s plugins/text/tests -v
+          python3 -m unittest discover -s plugins/finance/tests -v
