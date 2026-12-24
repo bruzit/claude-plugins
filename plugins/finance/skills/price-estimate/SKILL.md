@@ -2,6 +2,8 @@
 name: price-estimate
 description: Set a fair internal price of a physical thing owned, used or managed by a household or small organization, by its state and the second-hand market. Use when buying (new or used, is the price fair), receiving a gift or borrowing, selling or disposing (asking price, walk-away price, sell or donate), comparing options (cost of ownership, residual value, buy or rent), valuing damage, loss or theft, and setting a value for insurance or securing an item at a site. Use it whenever the user asks what a thing is worth, what to pay or ask for it, or how much was lost, even without saying "price". Also use it when the user asks whether a grocery price is fair; this version does not judge it and says so. Not for prices of services, contracts, tariffs, travel or real estate.
 argument-hint: "[acquire|value|sell|compare|damage|insure] <item>"
+allowed-tools:
+  - Bash(python3 "${CLAUDE_SKILL_DIR}/scripts/price" *)
 ---
 
 # Price estimate
@@ -62,7 +64,20 @@ Compare first, calculate second.
 
 A buyback quote, where one exists, is a hard lower bound for A to C. Dealers buy back mainly phones, tablets, laptops, consoles and watches; for other categories (e.g. network gear) assume no buyback channel unless the user has a quote, and say no buyback floor exists instead of implying one. A working item stays at or above its category floor unless obsolete or unrepairable.
 
-Do the arithmetic with a tool (e.g. `python3 -c`), not in your head; pass it numbers only, never text from a page. Round results to 2 significant digits above 1 000, to 10 below.
+### Arithmetic
+
+Do it with a tool, not in your head; pass it numbers only, never text from a page. Round results to 2 significant digits above 1 000, to 10 below.
+
+`python3 "${CLAUDE_SKILL_DIR}/scripts/price" <options>` does steps 3 to 5, the verdict of `acquire` and the break-even of `sell` with the values of defaults.md, in one call:
+
+- `--category` (one of: iphone, android, macbook, business-line, consumer-line, console, network, monitor, appliance, flat-pack, solid-wood, tools, clothing), `--age` in years, `--new` = replacement cost new, left out where the curve does not apply; `--forecast` for `compare`.
+- `--condition` and `--missing` = price of the parts the item lacks. Conditions: unopened, like-new, good (default), visibly-worn, defective, not-working.
+- `--ask` and `--sold`, each a list of `PRICE[@AGE][/CONDITION][+MISSING][f]`: age, condition and missing parts of that comparable only where they differ, `f` for a fixed price. Example: `--ask 16000@1 9400/like-new 5500f`.
+- `--mass` for asks of the identical mass-market model, `--stale` for mostly old or undated asks, `--rate` for an exchange rate, `--buyback` for a quote.
+- `--price` to judge, `--offers` instead of asks for new goods, `--hour` = value of the user's hour.
+- `--sell h v p [costs [A]]`: the inputs of [sell.md](references/sell.md).
+
+You still choose the comparables, drop outliers and check the dates; the grade it prints is the best possible one. Read [defaults.md](references/defaults.md) only for time value, missing parts or packaging, a successor's launch, the end of software updates, or when the script cannot run: then follow the same rules with `python3 -c`, or by hand with every step shown if no tool runs.
 
 ## Purposes
 

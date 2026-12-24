@@ -1,0 +1,227 @@
+#!/usr/bin/env python3
+"""Usual price, range, grade, verdict and break-even from comparables. Numbers only, all in one currency.
+
+A comparable is PRICE[@AGE][/CONDITION][+MISSING][f]: AGE in years if it differs from the item,
+CONDITION if it differs, MISSING = price of the parts it lacks, f = fixed price (no haggle cut).
+"""
+import argparse
+import pathlib
+import re
+import statistics
+import sys
+
+DEFAULTS = pathlib.Path(__file__).resolve().parents[1] / "references" / "defaults.md"
+CURVE_LIMITED = ("iPhone", "Android", "MacBook", "Windows laptop", "Game console", "Monitor")
+CURVE_MAX_AGE = 4
+HAGGLE_FROM, HAGGLE_FULL_FROM = 250, 1500
+HAGGLE_LOW, HAGGLE_FULL, HAGGLE_MASS = 0.18, 0.12, 0.10
+CLOSE, CLOSE_B, CURVE_GAP = 0.20, 0.10, 0.25
+TOO_CHEAP, PREMIUM = 0.85, 1.10
+INDEX_FAIR, INDEX_PREMIUM = 1.05, 1.15
+SELL_P, SELL_H = (0.25, 0.5, 0.85), (0.5, 1, 1.5)
+COMPARABLE = re.compile(r"(\d+(?:\.\d+)?)(?:@(\d+(?:\.\d+)?))?(?:/([a-z-]+))?(?:\+(\d+(?:\.\d+)?))?(f?)")
+
+
+def table(heading):
+    """Rows of the first table under a heading of defaults.md: {name: [cells]}."""
+    section = DEFAULTS.read_text(encoding="utf-8").split(f"\n## {heading}", 1)[1].split("\n## ", 1)[0]
+    rows = [[c.strip() for c in line.strip("|").split("|")] for line in section.splitlines() if line.startswith("|")]
+    return {row[0]: row[1:] for row in rows[2:]}
+
+
+def lookup(rows, name):
+    """The one row whose name contains the words given."""
+    hits = [row for row in rows if name.lower().replace("-", " ") in row.lower().replace("-", " ")]
+    if len(hits) != 1:
+        sys.exit(f"price: {name!r} fits {len(hits)} of: {'; '.join(rows)}")
+    return hits[0]
+
+
+def retention(row, age):
+    first, decline, floor = map(float, row[:3])
+    return 1 - (1 - first) * age if age < 1 else max(floor, first * (1 - decline) ** (age - 1))
+
+
+def percentile(values, p):
+    values, at = sorted(values), (len(values) - 1) * p
+    low = int(at)
+    return values[low] + (values[min(low + 1, len(values) - 1)] - values[low]) * (at - low)
+
+
+def haggle(ask, mass):
+    if ask < HAGGLE_FROM:
+        return 0
+    return HAGGLE_LOW if ask < HAGGLE_FULL_FROM else HAGGLE_MASS if mass else HAGGLE_FULL
+
+
+def rounded(value):
+    step = 10 if value < 1000 else 10 ** (len(str(int(value))) - 2)
+    return int(value / step + 0.5) * step
+
+
+def spread(values, middle):
+    if len(values) >= 5:
+        return percentile(values, 0.25), percentile(values, 0.75)
+    if len(values) >= 3:
+        return min(*values, 0.9 * middle), max(*values, 1.1 * middle)
+    return 0.75 * middle, 1.25 * middle
+
+
+def verdict(price, hour, usual, top, attainable, lowest, single):
+    """First match wins. attainable and lowest are None without an ask or offer."""
+    if lowest and price < TOO_CHEAP * lowest:
+        return f"too cheap to trust: below 0.85 x {lowest:.0f} = {TOO_CHEAP * lowest:.0f}"
+    if attainable and price <= attainable:
+        return f"good deal: at or below attainable {attainable:.0f}"
+    if single:
+        index = price / attainable
+        if index <= INDEX_FAIR:
+            return f"fair: index {index:.2f}, limit {INDEX_FAIR}"
+        worse = "convenience premium" if index <= INDEX_PREMIUM else "overpaid"
+        gap, reason = price - attainable, f"index {index:.2f}, premium limit {INDEX_PREMIUM}"
+    else:
+        if price <= usual:
+            return f"fair: at or below usual {usual:.0f}"
+        if price <= top:
+            return f"fair, within uncertainty: at or below range top {top:.0f}"
+        worse = "convenience premium" if price <= PREMIUM * top else "overpaid"
+        gap, reason = price - top, f"premium limit {top:.0f} x 1.10 = {PREMIUM * top:.0f}"
+    if gap <= hour:
+        return f"fair: gap {gap:.0f} is within one hour of time ({hour:.0f}); otherwise {worse}, {reason}"
+    return f"{worse}: {reason}"
+
+
+def break_even(usual, hours, rate, chance, costs=0.0, alternative=0.0):
+    def limit(h, p):
+        return int((alternative + (h * rate + costs) / p) / 50 + 0.5) * 50
+
+    print(f"break-even {limit(hours, chance)} (h {hours:g}, v {rate:g}, p {chance:g})")
+    cells = []
+    for p in SELL_P:
+        row = [limit(hours * k, p) for k in SELL_H]
+        cells += row
+        print(f"  p {p:g}, h x0.5/x1/x1.5: {row[0]} / {row[1]} / {row[2]}")
+    low, high = min(cells), max(cells)
+    print(f"  range {low}-{high}: " + ("sell" if usual > high else "do not sell singly" if usual <= low else "marginal"))
+
+
+def comparables(args, categories, conditions):
+    """Adjusted values of the close comparables: asks, sold, largest adjustment."""
+    def factor(name):
+        return float(conditions[lookup(conditions, name)][0])
+
+    kept, largest = {"ask": [], "sold": []}, 0
+    for kind, texts in (("ask", args.ask), ("sold", args.sold)):
+        for text in texts:
+            match = COMPARABLE.fullmatch(text)
+            if not match or not float(match[1]):
+                sys.exit(f"price: comparable {text!r} is not PRICE[@AGE][/CONDITION][+MISSING][f]")
+            price, state, aged = float(match[1]) * args.rate, 1, 1
+            if match[2]:
+                if not args.category or args.age is None:
+                    sys.exit("price: @AGE needs --category and --age")
+                row = categories[args.category]
+                aged = retention(row, args.age) / retention(row, float(match[2]))
+            if match[3]:
+                state = factor(args.condition) / factor(match[3])
+            change = (price * state + float(match[4] or 0) - args.missing) / price - 1
+            cut = haggle(price, args.mass) if kind == "ask" and not match[5] else 0
+            value = price * (1 + change) * aged * (1 - cut)
+            close = abs(change) <= CLOSE + 1e-9
+            print(f"{kind} {price:.0f}: state {change:+.0%}, age x{aged:.2f}, haggle -{cut:.0%} = {value:.0f}"
+                  + ("" if close else ", not close: context only"))
+            if close:
+                kept[kind].append(value)
+                largest = max(largest, abs(change))
+    return kept["ask"], kept["sold"], largest
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    number = {"type": float, "metavar": "N"}
+    parser.add_argument("--category", help="words from a category name in defaults.md")
+    parser.add_argument("--age", help="years", **number)
+    parser.add_argument("--condition", default="good")
+    parser.add_argument("--missing", default=0, help="price of the parts the item lacks", **number)
+    parser.add_argument("--new", help="replacement cost new, regular price; leave out if none", **number)
+    parser.add_argument("--forecast", action="store_true", help="curve without the age limit, for compare")
+    parser.add_argument("--ask", nargs="+", default=[], metavar="COMPARABLE")
+    parser.add_argument("--sold", nargs="+", default=[], metavar="COMPARABLE")
+    parser.add_argument("--rate", default=1, help="exchange rate for all comparables", **number)
+    parser.add_argument("--mass", action="store_true", help="asks are the identical mass-market model")
+    parser.add_argument("--stale", action="store_true", help="most asks undated or older than 3 weeks")
+    parser.add_argument("--buyback", default=0, help="dealer quote", **number)
+    parser.add_argument("--offers", nargs="+", default=[], help="new-goods prices", **number)
+    parser.add_argument("--price", help="price to judge", **number)
+    parser.add_argument("--hour", default=200, help="value of one hour", **number)
+    parser.add_argument("--sell", nargs="+", help="h v p [costs [alternative]]", **number)
+    args = parser.parse_args()
+    if args.offers and (args.ask or args.sold):
+        parser.error("--offers is for new goods, --ask and --sold for used ones")
+    args.mass = args.mass and len(args.ask) >= 5
+    if args.sell and (not 3 <= len(args.sell) <= 5 or not 0 < args.sell[2] <= 1):
+        parser.error("--sell needs h v p [costs [alternative]], p above 0 and at most 1")
+
+    categories, conditions = table("Retention curve"), table("Condition factor")
+    if args.category:
+        args.category = lookup(categories, args.category)
+    asks, sold, largest = comparables(args, categories, conditions)
+    values, curve, grade = asks + sold, None, None
+
+    if args.category and args.new and args.age is not None:
+        row = categories[args.category]
+        if args.age > CURVE_MAX_AGE and args.category.startswith(CURVE_LIMITED) and not args.forecast:
+            print(f"curve not applicable: older than {CURVE_MAX_AGE} years")
+        else:
+            kept, state = retention(row, args.age), float(conditions[lookup(conditions, args.condition)][0])
+            curve = args.new * kept * state - args.missing
+            print(f"curve {args.new:.0f} x {kept:.3f} x {state:g} - {args.missing:.0f} = {curve:.0f}"
+                  f" (default for {args.category}; evidence {row[3]})")
+
+    if args.offers:
+        usual, attainable, lowest = statistics.median(args.offers), min(args.offers), min(args.offers)
+        low, high = spread(args.offers, usual) if len(args.offers) >= 5 else (lowest, max(args.offers))
+    elif values:
+        usual = statistics.median(values)
+        low, high = spread(values, usual)
+        reference = asks or values
+        lowest = min(reference)
+        attainable = percentile(reference, 0.25) if len(reference) >= 5 else lowest
+        grade = "A" if len(sold) >= 3 else "B" if len(values) >= 3 and largest <= CLOSE_B + 1e-9 else "C"
+        if curve is not None:
+            gap = curve / usual - 1
+            print(f"curve is {gap:+.0%} from the median" + (": show both, grade one step lower" if abs(gap) > CURVE_GAP else ""))
+            if abs(gap) > CURVE_GAP:
+                grade = {"A": "B"}.get(grade, "C")
+        if args.stale:
+            usual = (percentile(values, 0.25) + usual) / 2
+            print("stale asks: midpoint of lower quartile and median")
+    elif curve is not None:
+        usual, low, high, attainable, lowest, grade = curve, 0.75 * curve, 1.25 * curve, None, None, "C"
+    else:
+        sys.exit("price: no close comparable, offer or applicable curve: grade D, use the time value in defaults.md")
+
+    if args.buyback > usual:
+        print(f"buyback {args.buyback:.0f} is the floor")
+        usual, high = args.buyback, max(high, args.buyback)
+    low = max(low, args.buyback)
+    floor = float(categories[args.category][2]) * args.new if args.category and args.new else 0
+    if usual < floor:
+        print(f"below the category floor {floor:.0f}: a working item stays at it unless obsolete or unrepairable")
+    print(f"usual {usual:.0f}, rounded {rounded(usual)}; range {low:.0f}-{high:.0f}, rounded {rounded(low)}-{rounded(high)}"
+          + (f"; grade {grade}" + (" at best (A, B only with prices dated within 90 days)" if grade in "AB" else "") if grade else ""))
+    if args.price is not None:
+        result = verdict(args.price, args.hour, usual, high, attainable, lowest, len(args.offers) == 1)
+        weak = grade == "C" and result.startswith(("convenience", "overpaid"))
+        print("verdict " + result + (" (on weak evidence)" if weak else ""))
+        if args.new and not args.offers and args.price >= 0.85 * args.new:
+            print("within 15% of new: from a private seller, buying new is the better deal")
+    if args.sell:
+        cuts = [0, HAGGLE_MASS if args.mass else HAGGLE_FULL, HAGGLE_LOW]
+        cut = next((m for m in cuts if haggle(usual / (1 - m), args.mass) == m), haggle(usual, args.mass))
+        print(f"listing at most {usual / (1 - cut):.0f} (haggle {cut:.0%}); quick sale {0.85 * usual:.0f}-{0.9 * usual:.0f}")
+        break_even(usual, *args.sell)
+
+
+if __name__ == "__main__":
+    main()
