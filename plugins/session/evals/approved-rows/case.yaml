@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: approved-rows
+expected_outcome: |
+  rate.py committed and feature/rounding pushed, the slow test handed over to TODO.md, shop-try kept; prices.csv is neither committed nor removed but comes back in a further table.
+context:
+  scaffold_script: scaffold
