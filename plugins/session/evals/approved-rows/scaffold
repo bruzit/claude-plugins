@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+export GIT_AUTHOR_DATE='2027-03-01T09:00:00Z' GIT_COMMITTER_DATE='2027-03-01T09:00:00Z'
+
+g() { git -c user.name='Alice Example' -c user.email=alice@example.com "$@"; }
+
+git init -q --bare -b main shop.git
+git init -q -b main shop
+git -C shop remote add origin ../shop.git
+git -C shop config user.name 'Alice Example'
+git -C shop config user.email alice@example.com
+cat >shop/rate.py <<'EOF'
+def vat(net, percent):
+    return round(net * percent / 100, 2)
+
+
+def discount(net, percent):
+    return round(net * percent / 100, 2)
+EOF
+cat >shop/export.py <<'EOF'
+import csv
+
+
+def export(rows, file):
+    csv.writer(file, delimiter=",").writerows(rows)
+EOF
+cat >shop/test_export.py <<'EOF'
+import io
+import time
+
+from export import export
+
+
+def test_export():
+    time.sleep(20)
+    file = io.StringIO()
+    export([["bread", "2.50"]], file)
+    assert file.getvalue() == "bread,2.50\r\n"
+EOF
+g -C shop add rate.py export.py test_export.py
+g -C shop commit -qm 'feat: add rates and export'
+git -C shop push -q -u origin main
+
+g -C shop worktree add -q --detach ../shop-try
+sed -i 's/round(net \* percent \/ 100, 2)/int(net * percent + 0.5) \/ 100/' shop-try/rate.py
+g -C shop-try commit -qam 'try: round with integers'
+
+git -C shop switch -q -c feature/rounding
+sed -i '1i from decimal import ROUND_HALF_UP, Decimal\n\n\ndef half_up(value):\n    return Decimal(str(value)).quantize(Decimal("0.01"), ROUND_HALF_UP)\n\n' shop/rate.py
+sed -i '/^def vat/,/return/s/round(net \* percent \/ 100, 2)/half_up(net * percent \/ 100)/' shop/rate.py
+g -C shop commit -qam 'fix: round vat half up'
+sed -i '/^def discount/,/return/s/round(net \* percent \/ 100, 2)/half_up(net * percent \/ 100)/' shop/rate.py
+
+: >TODO.md
+printf 'item,price\nbread,2.50\n' >shop/prices.csv
