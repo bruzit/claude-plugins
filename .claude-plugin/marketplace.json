@@ -9,6 +9,11 @@
       "name": "finance",
       "source": "./plugins/finance",
       "description": "Finance: fair internal prices of things."
+    },
+    {
+      "name": "session",
+      "source": "./plugins/session",
+      "description": "Session: close a working session with nothing left behind."
     }
   ]
 }

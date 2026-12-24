@@ -22,6 +22,12 @@ Maturity: `v0`, best-effort support.
 - Every amount carries its value type (purchase price, replacement cost new, usual price, time value, buyback, salvage), date, currency and VAT basis, method and confidence grade A to D. Transaction costs (selection, shipping, fees, advertising) are excluded.
 - Every reply starts with "Draft, not advice." Not judged in this version: frequent consumables, contracts and tariffs, services, travel, vehicles, collectables, real estate.
 - Method: compare first (median of adjusted comparables, asking prices cut by a haggle margin), calculate second (retention curve by category, condition and completeness factors): [`SKILL.md`](plugins/finance/skills/price-estimate/SKILL.md), [defaults](plugins/finance/skills/price-estimate/references/defaults.md). Czech price sources and legal anchors: [`sources-cz.md`](plugins/finance/skills/price-estimate/references/sources-cz.md); other countries by analogy.
+- Plugin `session`, skill `close`: ends a working session with nothing left behind:
+  - collects what is unresolved: open questions, promises, running tasks, uncommitted and unpushed work, worktrees, pull requests, plans, temporary files;
+  - shows one table with a proposed resolution per item (do now, hand over, drop, goes on) and changes nothing before you approve it;
+  - names what is lost in every row that removes something; if it exists nowhere else, that row needs its own yes;
+  - checks again afterwards, then says "Safe to close" or what is still open, and prints the command that ends the session; it does not end it itself.
+- Method and limits: [`SKILL.md`](plugins/session/skills/close/SKILL.md). Only the text of the skill holds it to these rules, nothing enforces them.
 
 ## Requirements
 
@@ -35,6 +41,7 @@ In Claude Code:
 ```text
 /plugin marketplace add bruzit/claude-plugins
 /plugin install finance@bruzit
+/plugin install session@bruzit
 ```
 
 ## Usage
@@ -42,6 +49,8 @@ In Claude Code:
 Ask in plain words, for example "what is my 3-year-old ThinkPad worth", "was 4 290 CZK a fair price for this NAS", "my laptop was dropped, the repair costs 12 000 CZK, how much damage". Or call the skill: `/finance:price-estimate sell <item>`.
 
 Defaults (retention curves, condition factors, haggle margin) are starting assumptions from public UK, US and Czech sources, not measured local data; replace them with your own sale results when you have five or more per category.
+
+Close a session: "close the session", "is anything left before I leave", or `/session:close`. `/session:close report-only` shows the table and stops. Tasks are handed over to the places your `CLAUDE.md` names, else to an issue or a file.
 
 ## Support
 
@@ -57,7 +66,7 @@ Layout: one directory per plugin under `plugins/`, each with `.claude-plugin/plu
 
 ## Testing
 
-Run a plugin's evals: `claude plugin eval plugins/finance --judge-model sonnet`; the default haiku judge fails correct replies. MegaLinter runs the other checks (Integration and Deployment).
+Run a plugin's evals: `claude plugin eval plugins/finance --judge-model sonnet`; the default haiku judge fails correct replies. The `session` evals build Git repositories and offer the tools that change them: add `--scaffold --allow-tools Bash Write Edit`; on Linux this needs `bubblewrap` and `socat`. Evals use your Claude plan or API credit. MegaLinter runs the other checks (Integration and Deployment).
 
 Run the unit tests of the skill scripts: `python3 -m unittest discover -s plugins/text/tests`.
 
