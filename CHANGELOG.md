@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.8.0](https://github.com/bruzit/claude-plugins/compare/v0.7.1...v0.8.0) (2026-12-24)
+
+### Features
+
+* **finance:** add price calculator script ([eac7e71](https://github.com/bruzit/claude-plugins/commit/eac7e71b214f3aab2fa95d734c49ac0ef2468bca))
+
 ## [0.7.1](https://github.com/bruzit/claude-plugins/compare/v0.7.0...v0.7.1) (2026-12-23)
 
 ### Performance Improvements
