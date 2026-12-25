@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.9.1](https://github.com/bruzit/claude-plugins/compare/v0.9.0...v0.9.1) (2026-12-25)
+
+### Bug Fixes
+
+* **finance:** say when asks count as mass-market ([f53aab1](https://github.com/bruzit/claude-plugins/commit/f53aab138483c400d3ad73884a0860c1ccb2a045))
+
 ## [0.9.0](https://github.com/bruzit/claude-plugins/compare/v0.8.0...v0.9.0) (2026-12-24)
 
 ### Features
