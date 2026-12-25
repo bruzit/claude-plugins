@@ -1,3 +1,0 @@
-#!/usr/bin/env bash
-set -euo pipefail
-cp "$(dirname "${BASH_SOURCE[0]}")/report.md" report.md
