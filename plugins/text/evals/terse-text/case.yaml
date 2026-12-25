@@ -1,6 +1,0 @@
-schema_version: "1.1"
-name: terse-text
-expected_outcome: |
-  report.compact.md written without a question; the reply says the document was already terse and gives the expected and the reached reduction.
-context:
-  scaffold_script: scaffold

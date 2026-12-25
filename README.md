@@ -68,7 +68,7 @@ Layout: one directory per plugin under `plugins/`, each with `.claude-plugin/plu
 
 Run a plugin's evals: `claude plugin eval plugins/finance --judge-model sonnet`; the default haiku judge fails correct replies. The `session` evals build Git repositories and offer the tools that change them: add `--scaffold --allow-tools Bash Write Edit`; on Linux this needs `bubblewrap` and `socat`. Evals use your Claude plan or API credit. MegaLinter runs the other checks (Integration and Deployment).
 
-Run the unit tests of the skill scripts: `python3 -m unittest discover -s plugins/text/tests`.
+Run the unit tests of the skill scripts: `python3 -m unittest discover -s plugins/finance/tests`.
 
 ## Integration and Deployment
 
