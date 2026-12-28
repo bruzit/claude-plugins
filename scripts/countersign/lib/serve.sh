@@ -20,6 +20,15 @@ cleanup() {
   exit "$rc"
 }
 
+# A shared lock, held only for a moment: `serve` waits for it.
+serve_running() {
+  local lock rc=0
+  { exec {lock}<"$STATE/serve.lock"; } 2>/dev/null || return 1
+  flock -sn "$lock" || rc=$?
+  exec {lock}<&-
+  [[ $rc == 1 ]]
+}
+
 serve() {
   local +x line
   [[ $SELF != "$(readlink -m ~/.claude/plugins)"/* ]] ||
@@ -28,7 +37,7 @@ serve() {
   mkdir -p "$STATE/bw"
   chmod 700 "$STATE" "$STATE/bw"
   exec {LOCK}>"$STATE/serve.lock"
-  flock -n "$LOCK" || die 'already running'
+  flock -w 1 "$LOCK" || die 'already running'
   snapshot_delete || die 'cannot delete the old snapshot'
   # shellcheck disable=SC2034  # TTY_OUT is used in the other files
   {

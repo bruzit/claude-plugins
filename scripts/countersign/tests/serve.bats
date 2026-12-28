@@ -127,6 +127,15 @@ assert_locked() {
   assert_locked
 }
 
+@test "serve starts although a check holds the lock for a moment" {
+  /usr/bin/flock -s "$COUNTERSIGN_STATE_DIR/serve.lock" /usr/bin/sleep 0.5 &
+  sleep 0.2
+  tty_feed CANARY-PASSWORD q
+  run_logged countersign serve
+  assert_success
+  assert_no_canary
+}
+
 @test "refuses to run from the marketplace clone" {
   mkdir -p "$HOME/.claude/plugins/marketplaces"
   cp -r "$ROOT" "$HOME/.claude/plugins/marketplaces/countersign"

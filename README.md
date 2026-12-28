@@ -28,23 +28,25 @@ Maturity: `v0`, best-effort support.
   - names what is lost in every row that removes something; if it exists nowhere else, that row needs its own yes;
   - checks again afterwards, then says "Safe to close" or what is still open, and prints the command that ends the session; it does not end it itself.
 - Method and limits: [`SKILL.md`](plugins/session/skills/close/SKILL.md). Only the text of the skill holds it to these rules, nothing enforces them.
-- Script [`countersign`](scripts/countersign), not a plugin: work with Bitwarden secrets that a session may prepare but never see. This version unlocks the vault and lists its structure:
+- Script [`countersign`](scripts/countersign), not a plugin: work with Bitwarden secrets that a session may prepare but never see. This version unlocks the vault, lists its structure and takes plans; no plan is reviewed or run yet:
   - `countersign serve` runs in your own terminal, unlocks Bitwarden there and keeps the session key in its memory; `q`, end of input, Ctrl-C or closing the terminal locks the vault;
   - `countersign bw ls [<folder>]`, `bw find <text>` and `bw show <ref>` work in a session while `serve` runs. They print folders, names, usernames, URLs without login and query, field names, text and boolean fields; of a password, TOTP, note, hidden or other field only whether it is set; of a card, identity or SSH key only name and folder;
+  - `countersign submit <file>` checks a plan, stores it in `~/.local/state/countersign/spool` and prints its ID; `countersign status [<id> [--wait [<seconds>]]]` prints its state as JSON, without an ID the plans of the last 7 days. `--wait` waits 540 seconds by default, `0` until the decision. Exit codes with an ID: 0 done, 1 unknown, 10 open, 11 failed, 12 closed; a plan still pending after 24 hours counts as closed;
   - it shows every `bw` command it runs, with its errors and exit code; secret output and the session key are masked;
   - limits:
     - it protects against a careless agent, not against a hostile process of the same user;
     - a secret kept in a name, username, URL path or text field is shown as it is: move it to a password or hidden field first;
     - no idle lock: the vault stays open until `serve` ends;
     - Ctrl-C and closing the terminal wait for a running `bw` command, at most about a minute, then lock;
-    - after `kill -9` or a power cut no lock runs, and the list without values stays on disk until the next `serve`; the session key is gone with the process.
+    - after `kill -9` or a power cut no lock runs, and the list without values stays on disk, no longer shown, until the next `serve`; the session key is gone with the process;
+    - for a shared entry whose password you may not view, "not set" can mean "not visible".
 - Plugin `countersign`, skill `countersign`: tells a session to use that command and never `bw`: [`SKILL.md`](plugins/countersign/skills/countersign/SKILL.md). It does not install the command.
 
 ## Requirements
 
 - [Claude Code](https://code.claude.com/docs) with plugin support.
 - Optional: web search, to find comparables. The skill opens only sites that allow it and asks you to paste prices from the others; without web search the skill uses the prices you give and its default curves.
-- `countersign`: Linux, Bash 5.1 or newer, [Bitwarden CLI](https://bitwarden.com/help/cli/) (`bw`), `jq`, `flock` and `setsid` (util-linux), `timeout` (coreutils).
+- `countersign`: Linux, Bash 5.1 or newer, [Bitwarden CLI](https://bitwarden.com/help/cli/) (`bw`), `jq`, [`yq` 4 by Mike Farah](https://github.com/mikefarah/yq) (not the `yq` package of Ubuntu), `flock` and `setsid` (util-linux), coreutils.
 
 ## Installation and Setup
 
@@ -81,6 +83,20 @@ Close a session: "close the session", "is anything left before I leave", or `/se
 
 Unlock Bitwarden: `countersign serve` in a terminal of your own; `q` and Enter locks it. Meanwhile ask a session, for example "which entries are in my Bitwarden folder Infra". The list is made at the start of `serve`; restart it after changes in the vault.
 
+A plan has 1 to 50 steps; the only step type so far, `bw-show`, names one `password`, `totp`, `notes` or `field:<name>` of an entry:
+
+```yaml
+version: 1
+title: Show the NAS password
+reason: you asked for it
+steps:
+  - id: nas
+    op: bw-show
+    from: bw:00000000-0000-4000-8000-000000000001#password
+```
+
+`title` has up to 120 characters, the optional `reason` up to 200; a step `id` starts with a lower-case letter and has up to 31 of `a-z`, `0-9` and `_`. Refused: unknown and duplicate keys, anchors, aliases, tags, several documents, control and invisible characters, files over 64 KiB.
+
 ## Support
 
 [Open a GitHub issue](../../issues). I answer best effort, as a community project.
@@ -99,7 +115,7 @@ Run a plugin's evals: `claude plugin eval plugins/finance --judge-model sonnet`;
 
 Run the unit tests of the skill scripts: `python3 -m unittest discover -s plugins/finance/tests`.
 
-Run the tests of `countersign`: `bats scripts/countersign/tests`, with `bats`, `bats-assert`, `bats-support` and `jq`. They use a fake `bw`, never the real one.
+Run the tests of `countersign`: `bats scripts/countersign/tests`, with `bats`, `bats-assert`, `bats-support`, `jq` and `yq`. They use a fake `bw`, never the real one.
 
 ## Integration and Deployment
 

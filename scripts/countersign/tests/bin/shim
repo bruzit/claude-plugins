@@ -10,4 +10,5 @@ name=${0##*/}
 if [[ $name == bw ]]; then
   exec "$FAKE_BW" "$@"
 fi
-exec "/usr/bin/$name" "$@"
+# `yq` is not packaged: by hand it lands in /usr/local/bin.
+exec "$(PATH=/usr/bin:/usr/local/bin type -P "$name")" "$@"
