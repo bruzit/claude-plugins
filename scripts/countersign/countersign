@@ -22,11 +22,19 @@ LIB=${SELF%/*}/lib
 . "$LIB/snapshot.sh"
 # shellcheck source=lib/serve.sh
 . "$LIB/serve.sh"
+# shellcheck source=lib/plan.sh
+. "$LIB/plan.sh"
 
 STATE=${COUNTERSIGN_STATE_DIR:-~/.local/state/countersign}
 
-case "$# ${*:1:2}" in
+case "$# $*" in
   '1 serve') serve ;;
-  '2 bw ls' | '3 bw ls' | '3 bw find' | '3 bw show') snapshot_print "${@:2}" ;;
-  *) die 'usage: countersign serve | bw ls [<folder>] | bw find <text> | bw show <ref>' ;;
+  '2 bw ls' | '3 bw ls '* | '3 bw find '* | '3 bw show '*) snapshot_print "${@:2}" ;;
+  '2 submit '*) submit "$2" ;;
+  '1 status') status_all ;;
+  '2 status '*) status "$2" ;;
+  '3 status '*' --wait') status "$2" 540 ;;
+  '4 status '*' --wait '*) status "$2" "$4" ;;
+  *) die 'usage: countersign serve | bw ls [<folder>] | bw find <text> | bw show <ref> |
+    submit <file> | status [<id> [--wait [<seconds>]]]' ;;
 esac

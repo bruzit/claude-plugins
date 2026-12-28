@@ -39,7 +39,7 @@ snapshot_build() {
 # ls [<folder>] | find <text> | show <ref>
 snapshot_print() {
   local file out
-  { exec {file}<"$STATE/snapshot.json"; } 2>/dev/null || die 'serve is not running or not unlocked yet' 3
+  { serve_running && exec {file}<"$STATE/snapshot.json"; } 2>/dev/null || die 'serve is not running or not unlocked yet' 3
   out=$(jq -r --arg command "$1" --arg text "${2-}" "$CLEAN"'
     def line: ["bw:" + .id, ([.folder, .name] | map(values) | join("/")), .username]
       | map(select(. != null and . != "")) | join("  ") | clean;
@@ -47,7 +47,7 @@ snapshot_print() {
     | def inside: $folder == "" or . == $folder or (. // "" | startswith($folder + "/"));
     (select($command == "ls") | .folders[].name | strings | select(inside) + "/" | clean),
     (.items[]
-    | if $command == "show" then select("bw:" + .id == $text) | walk(if type == "string" then clean else . end)
+    | if $command == "show" then select("bw:" + .id == ($text | split("#")[0])) | walk(if type == "string" then clean else . end)
       elif $command == "ls" then select(.folder | inside) | line
       else
         select([.name, .username, .uris[]?] | any(.[] | strings | ascii_downcase; contains($text | ascii_downcase))) | line

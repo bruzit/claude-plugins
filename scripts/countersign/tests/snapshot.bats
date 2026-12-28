@@ -215,6 +215,30 @@ EOF
   assert_no_canary
 }
 
+@test "left-over snapshot of a killed serve is not shown" {
+  start_unlocked
+  kill -KILL "$SERVE"
+  wait "$SERVE" || :
+  assert [ -e "$COUNTERSIGN_STATE_DIR/snapshot.json" ]
+  run_logged countersign bw ls
+  assert_failure 3
+  assert_output 'countersign: serve is not running or not unlocked yet'
+  assert_no_canary
+}
+
+@test "show accepts the reference of a field" {
+  local field
+  start_unlocked
+  for field in password 'field:a#b'; do
+    run_logged countersign bw show "bw:${ID}1#$field"
+    assert_success
+    assert_output --partial '"name": "NAS admin"'
+  done
+  run_logged countersign bw show "#bw:${ID}1"
+  assert_failure 1
+  assert_no_canary
+}
+
 @test "second serve leaves the snapshot alone" {
   start_unlocked
   COUNTERSIGN_TTY_OUT=/dev/null run_logged countersign serve
@@ -308,7 +332,8 @@ EOF
 
 @test "wrong arguments show the usage" {
   local args
-  for args in '' bw 'bw find' 'bw show' 'bw ls a b' 'bw list items' 'serve now'; do
+  for args in '' bw 'bw find' 'bw show' 'bw ls a b' 'bw list items' 'serve now' submit 'submit a b' \
+    'status 00000000 5' 'status 00000000 --wait 1 2'; do
     # shellcheck disable=SC2086
     run_logged countersign $args
     assert_failure 1

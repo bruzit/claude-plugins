@@ -14,7 +14,7 @@ setup() {
   export FAKE_BW=$BATS_TEST_DIRNAME/bin/bw FAKE_BW_DB=$BATS_TEST_TMPDIR/db.json FAKE_LOG=$BATS_TEST_TMPDIR/log
   mkdir "$BIN" "$HOME" "$TMPDIR" "$COUNTERSIGN_STATE_DIR"
   touch "$OUT" "$FAKE_LOG" "$COUNTERSIGN_TTY_IN" "$COUNTERSIGN_TTY_OUT"
-  for cmd in bw chmod flock jq mkdir mv readlink rm setsid timeout; do
+  for cmd in bw chmod flock head jq ln mkdir mktemp mv readlink rm setsid sha256sum sleep stat timeout yq; do
     ln -s "$BATS_TEST_DIRNAME/bin/shim" "$BIN/$cmd"
   done
   seed_db

@@ -1,0 +1,8 @@
+---
+version: 1
+title: Show the NAS password
+reason: you asked for it
+steps:
+  - id: nas
+    op: bw-show
+    from: bw:00000000-0000-4000-8000-000000000001#password
