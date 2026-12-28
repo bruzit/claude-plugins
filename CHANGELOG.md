@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.11.0](https://github.com/bruzit/claude-plugins/compare/v0.10.0...v0.11.0) (2026-12-28)
+
+### Features
+
+* **countersign:** list bitwarden structure without values ([11a7ef7](https://github.com/bruzit/claude-plugins/commit/11a7ef7a87ea6de5e7e88a8d81d4b33f1784fa07))
+
 ## [0.10.0](https://github.com/bruzit/claude-plugins/compare/v0.9.1...v0.10.0) (2026-12-28)
 
 ### Features
