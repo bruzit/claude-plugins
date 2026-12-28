@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.10.0](https://github.com/bruzit/claude-plugins/compare/v0.9.1...v0.10.0) (2026-12-28)
+
+### Features
+
+* **countersign:** add serve that unlocks bitwarden ([5f95107](https://github.com/bruzit/claude-plugins/commit/5f951075150bb9160b614ab7f6079f5087b36197))
+
 ## [0.9.1](https://github.com/bruzit/claude-plugins/compare/v0.9.0...v0.9.1) (2026-12-25)
 
 ### Bug Fixes
