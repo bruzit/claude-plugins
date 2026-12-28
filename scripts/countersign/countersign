@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# shellcheck source-path=SCRIPTDIR
+if [[ $- == *x* ]]; then
+  set +x
+  echo 'countersign: refuses to run with xtrace' >&2
+  exit 1
+fi
+# An inherited allexport would pass the session key to every child.
+set +a -euo pipefail
+umask 077
+ulimit -c 0
+# shellcheck disable=SC2086  # names only
+unset ${!BW_@} ${!BITWARDENCLI_@}
+
+SELF=$(readlink -f "${BASH_SOURCE[0]}")
+LIB=${SELF%/*}/lib
+# shellcheck source=lib/common.sh
+. "$LIB/common.sh"
+# shellcheck source=lib/bw.sh
+. "$LIB/bw.sh"
+# shellcheck source=lib/serve.sh
+. "$LIB/serve.sh"
+
+case $* in
+  serve) serve ;;
+  *) die 'usage: countersign serve' ;;
+esac

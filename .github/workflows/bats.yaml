@@ -1,0 +1,25 @@
+---
+name: BATS
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/bats.yaml
+      - scripts/countersign/**
+
+permissions:
+  contents: read
+
+jobs:
+  bats:
+    name: BATS
+    runs-on: ubuntu-slim
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Install BATS
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends bats bats-assert bats-support jq
+      - name: Run BATS
+        run: bats scripts/countersign/tests
