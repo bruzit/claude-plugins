@@ -16,3 +16,12 @@ sanitize() {
 say() {
   printf '%s\n' "$1" | sanitize >&"$TTY_OUT" || :
 }
+
+# <printf arguments>, as they are. In a subshell: what a closed terminal does not take must not stay in a buffer
+# that a later printf writes to a file.
+tty_print() (
+  exec 2>/dev/null
+  exec >&"$TTY_OUT"
+  # shellcheck disable=SC2059
+  printf "$@" || :
+)

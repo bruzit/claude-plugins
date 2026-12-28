@@ -73,5 +73,9 @@ case $* in
   'list items') jq -c '[.items[] | select(.deletedDate == null)]' "$FAKE_BW_DB" ;;
   'list folders') jq -c '.folders + [{id: "", name: "No Folder"}]' "$FAKE_BW_DB" ;;
   'get item '*) jq -ce --arg id "$3" '.items[] | select(.id == $id)' "$FAKE_BW_DB" || fail 'Not found.' ;;
+  'get totp '*)
+    jq -re --arg id "$3" '.items[] | select(.id == $id) | .login.totp | strings | sub("totp"; "code")' "$FAKE_BW_DB" ||
+      fail 'No TOTP available for this login.'
+    ;;
   *) fail "Fake bw: not supported: $*" ;;
 esac

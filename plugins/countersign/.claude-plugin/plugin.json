@@ -1,4 +1,4 @@
 {
   "name": "countersign",
-  "description": "Look up the structure of Bitwarden through the countersign command, without seeing a secret value."
+  "description": "Look up entries in Bitwarden without seeing a secret, and have one shown to the user after their approval."
 }

@@ -17,7 +17,7 @@ assert_locked() {
   assert_success
   assert_output ''
   run tty_out
-  assert_line 'Unlocked. q lock and quit'
+  assert_line 'Unlocked. q lock and quit, l show waiting plans again'
   assert_line '  out    Your vault is locked.'
   assert_locked
   # Without setsid a second Ctrl-C kills the real `bw lock`; the fake, a Bash script, would survive it.
@@ -91,6 +91,21 @@ assert_locked() {
     assert_locked
     assert_no_canary
   done
+}
+
+@test "signal in the idle loop does not crash a slow lock" {
+  local rc=0
+  shorten_timeout
+  export FAKE_BW_HANG=lock
+  start_unlocked
+  sleep 0.5
+  kill -TERM "$SERVE"
+  wait "$SERVE" || rc=$?
+  # Not 139, a segmentation fault: the lock itself failed.
+  assert_equal "$rc" 1
+  run jq -r .event "$COUNTERSIGN_STATE_DIR/audit.jsonl"
+  assert_line lock
+  assert_no_canary
 }
 
 @test "signal during the password prompt locks" {
@@ -226,7 +241,7 @@ EOF
 @test "harness catches a planted canary" {
   local file text
   assert_no_canary
-  for file in "$COUNTERSIGN_STATE_DIR/x" "$TMPDIR/x" "$FAKE_LOG" "$OUT" "$COUNTERSIGN_TTY_OUT"; do
+  for file in "$COUNTERSIGN_STATE_DIR/x" "$TMPDIR/x" "$FAKE_LOG" "$FAKE_JOURNAL" "$OUT" "$COUNTERSIGN_TTY_OUT"; do
     for text in CANARY-1 "$(printf CANARY-1 | base64)" "$(printf xCANARY-1 | base64)" "$(printf xxCANARY-1 | base64)"; do
       printf '%s\n' "$text" >"$file"
       run assert_no_canary

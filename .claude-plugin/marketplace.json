@@ -8,7 +8,7 @@
     {
       "name": "countersign",
       "source": "./plugins/countersign",
-      "description": "Countersign: look up Bitwarden entries without seeing a secret."
+      "description": "Countersign: look up Bitwarden entries without seeing a secret; the user can have one shown after their approval."
     },
     {
       "name": "finance",

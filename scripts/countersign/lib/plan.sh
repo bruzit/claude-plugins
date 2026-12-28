@@ -1,5 +1,9 @@
 # shellcheck shell=bash
 
+need_yq() {
+  [[ $(yq --version 2>/dev/null) == *mikefarah/yq/*' v4.'* ]] || die 'needs yq 4 from https://github.com/mikefarah/yq'
+}
+
 yaml_to_json() {
   timeout 5 yq -p yaml -o json -I 0 "$1" - <"$2" 2>&1
 }
@@ -7,7 +11,7 @@ yaml_to_json() {
 # YAML -> JSON with every scalar as text, except `version`.
 plan_json() {
   local shape problem
-  [[ $(yq --version 2>/dev/null) == *mikefarah/yq/*' v4.'* ]] || die 'needs yq 4 from https://github.com/mikefarah/yq'
+  need_yq
   # First the shape alone: writing the plan as JSON would expand aliases, apply merge keys and drop tags.
   # A tag shows only in the style, as `tagged` or, together with another style, as `<unknown>`.
   shape=$(yaml_to_json '{
