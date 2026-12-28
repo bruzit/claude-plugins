@@ -28,11 +28,16 @@ Maturity: `v0`, best-effort support.
   - names what is lost in every row that removes something; if it exists nowhere else, that row needs its own yes;
   - checks again afterwards, then says "Safe to close" or what is still open, and prints the command that ends the session; it does not end it itself.
 - Method and limits: [`SKILL.md`](plugins/session/skills/close/SKILL.md). Only the text of the skill holds it to these rules, nothing enforces them.
+- Script [`countersign`](scripts/countersign), not a plugin: work with Bitwarden secrets that a session may prepare but never see. This version only unlocks the vault:
+  - `countersign serve` runs in your own terminal, unlocks Bitwarden there and keeps the session key in its memory; `q`, end of input, Ctrl-C or closing the terminal locks the vault;
+  - it shows every `bw` command it runs, with its errors and exit code; secret output and the session key are masked;
+  - limit: it protects against a careless agent, not against a hostile process of the same user.
 
 ## Requirements
 
 - [Claude Code](https://code.claude.com/docs) with plugin support.
 - Optional: web search, to find comparables. The skill opens only sites that allow it and asks you to paste prices from the others; without web search the skill uses the prices you give and its default curves.
+- `countersign`: Linux, Bash 5.1 or newer, [Bitwarden CLI](https://bitwarden.com/help/cli/) (`bw`), `jq`, `flock` and `setsid` (util-linux).
 
 ## Installation and Setup
 
@@ -44,6 +49,20 @@ In Claude Code:
 /plugin install session@bruzit
 ```
 
+`countersign` is not installed by a plugin and refuses to run from the marketplace clone in `~/.claude/plugins`, which updates by itself. Clone the repository elsewhere and link the command:
+
+```shell
+git clone https://github.com/bruzit/claude-plugins
+mkdir -p ~/.local/bin
+ln -s "$PWD/claude-plugins/scripts/countersign/countersign" ~/.local/bin/
+```
+
+It has its own Bitwarden login, apart from yours, in `~/.local/state/countersign`. The first `countersign serve` asks for email, master password and second factor, later ones only for the master password. For a server other than `bitwarden.com`, set it once before:
+
+```shell
+BITWARDENCLI_APPDATA_DIR=~/.local/state/countersign/bw bw config server https://vault.bitwarden.eu
+```
+
 ## Usage
 
 Ask in plain words, for example "what is my 3-year-old ThinkPad worth", "was 4 290 CZK a fair price for this NAS", "my laptop was dropped, the repair costs 12 000 CZK, how much damage". Or call the skill: `/finance:price-estimate sell <item>`.
@@ -51,6 +70,8 @@ Ask in plain words, for example "what is my 3-year-old ThinkPad worth", "was 4 2
 Defaults (retention curves, condition factors, haggle margin) are starting assumptions from public UK, US and Czech sources, not measured local data; replace them with your own sale results when you have five or more per category.
 
 Close a session: "close the session", "is anything left before I leave", or `/session:close`. `/session:close report-only` shows the table and stops. Tasks are handed over to the places your `CLAUDE.md` names, else to an issue or a file.
+
+Unlock Bitwarden: `countersign serve` in a terminal of your own; `q` and Enter locks it.
 
 ## Support
 
@@ -62,7 +83,7 @@ Install the pre-commit hooks once per clone: `pre-commit install` ([pre-commit](
 
 Run MegaLinter locally: [BruzIT GitHub Actions and Workflows: Linting](https://github.com/bruzit/github-actions-and-workflows#linting).
 
-Layout: one directory per plugin under `plugins/`, each with `.claude-plugin/plugin.json`, `skills/` and `evals/`; unit tests of skill scripts in `tests/`.
+Layout: one directory per plugin under `plugins/`, each with `.claude-plugin/plugin.json`, `skills/` and `evals/`; unit tests of skill scripts in `tests/`. Tools that are not plugins: one directory each under `scripts/`, with their own `tests/`.
 
 ## Testing
 
@@ -70,10 +91,13 @@ Run a plugin's evals: `claude plugin eval plugins/finance --judge-model sonnet`;
 
 Run the unit tests of the skill scripts: `python3 -m unittest discover -s plugins/finance/tests`.
 
+Run the tests of `countersign`: `bats scripts/countersign/tests`, with `bats`, `bats-assert`, `bats-support` and `jq`. They use a fake `bw`, never the real one.
+
 ## Integration and Deployment
 
 | Workflow                                                            | Trigger                          | Purpose                                                                      |
 |---------------------------------------------------------------------|----------------------------------|------------------------------------------------------------------------------|
+| [BATS](.github/workflows/bats.yaml)                                 | Pull request                     | Tests of `countersign`                                                       |
 | [MegaLinter](.github/workflows/megalinter.yaml)                     | Pull request                     | Lint changed files; required check `Required (MegaLinter)`                   |
 | [MegaLinter Scheduled](.github/workflows/megalinter-scheduled.yaml) | Weekly, Monday 06:43 UTC; manual | Lint the whole codebase                                                      |
 | [Python](.github/workflows/python.yaml)                             | Pull request                     | Unit tests of the skill scripts                                              |

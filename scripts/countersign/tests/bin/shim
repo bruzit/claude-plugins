@@ -1,0 +1,13 @@
+#!/bin/bash
+# Stands in for every external command: logs arguments and exported canaries, then runs it.
+name=${0##*/}
+{
+  printf '%s\n' "$name $*"
+  while IFS= read -r -d '' var; do
+    [[ $var == BW_SESSION=CANARY-SESSION && $name =~ ^(bw|setsid)$ ]] || [[ $var != *CANARY* ]] || printf 'env %s\n' "$var"
+  done <"/proc/$$/environ"
+} >>"$FAKE_LOG"
+if [[ $name == bw ]]; then
+  exec "$FAKE_BW" "$@"
+fi
+exec "/usr/bin/$name" "$@"

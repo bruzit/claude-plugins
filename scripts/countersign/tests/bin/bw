@@ -1,0 +1,76 @@
+#!/bin/bash
+# Fake `bw` over the JSON file $FAKE_BW_DB; $FAKE_BW_FAIL names a command that fails.
+set -euo pipefail
+PATH=/usr/bin:/bin
+
+fail() {
+  echo "$1" >&2
+  exit 1
+}
+
+set_status() {
+  local db
+  db=$(jq --arg s "$1" '.status = $s' "$FAKE_BW_DB")
+  printf '%s\n' "$db" >"$FAKE_BW_DB"
+}
+
+ask() {
+  [[ ! $nointeraction ]] || fail "$1 is required."
+  printf '? %s: ' "$1" >&2
+  IFS= read -r answer || fail "$1 is required."
+  echo >&2
+}
+
+open_vault() {
+  ask 'Master password'
+  case $answer in
+    CANARY-PASSWORD) set_status unlocked && echo CANARY-SESSION ;;
+    CANARY-SILENT) set_status unlocked ;;
+    *) fail 'Invalid master password.' ;;
+  esac
+}
+
+nointeraction=
+if [[ $1 == --nointeraction ]]; then
+  nointeraction=1
+  shift
+fi
+[[ $1 != "${FAKE_BW_FAIL:-}" ]] || fail "Fake failure of $1, session ${BW_SESSION:-none}."
+
+status=$(jq -r .status "$FAKE_BW_DB")
+case $* in
+  status)
+    [[ $status != unlocked || ${BW_SESSION:-} == CANARY-SESSION ]] || status=locked
+    jq -c --arg s "$status" '{serverUrl: null, lastSync: null, userEmail: "alice@example.com",
+      userId: "00000000-0000-4000-8000-0000000000aa", status: $s}' "$FAKE_BW_DB"
+    exit
+    ;;
+  'login --raw')
+    [[ $status == unauthenticated ]] || fail 'You are already logged in as alice@example.com.'
+    ask 'Email address'
+    open_vault
+    exit
+    ;;
+esac
+
+[[ $status != unauthenticated ]] || fail 'You are not logged in.'
+case $* in
+  'unlock --raw')
+    open_vault
+    exit
+    ;;
+  lock)
+    set_status locked
+    echo 'Your vault is locked.'
+    exit
+    ;;
+esac
+
+[[ $status == unlocked && ${BW_SESSION:-} == CANARY-SESSION ]] || fail 'Vault is locked.'
+case $* in
+  sync) echo 'Syncing complete.' ;;
+  'list items') jq -c '[.items[] | select(.deletedDate == null)]' "$FAKE_BW_DB" ;;
+  'list folders') jq -c '.folders + [{id: null, name: "No Folder"}]' "$FAKE_BW_DB" ;;
+  'get item '*) jq -ce --arg id "$3" '.items[] | select(.id == $id)' "$FAKE_BW_DB" || fail 'Not found.' ;;
+  *) fail "Fake bw: not supported: $*" ;;
+esac
