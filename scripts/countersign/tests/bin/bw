@@ -1,5 +1,5 @@
 #!/bin/bash
-# Fake `bw` over the JSON file $FAKE_BW_DB; $FAKE_BW_FAIL names a command that fails.
+# Fake `bw` over the JSON file $FAKE_BW_DB; $FAKE_BW_FAIL names a command that fails, $FAKE_BW_HANG one that hangs.
 set -euo pipefail
 PATH=/usr/bin:/bin
 
@@ -35,7 +35,8 @@ if [[ $1 == --nointeraction ]]; then
   nointeraction=1
   shift
 fi
-[[ $1 != "${FAKE_BW_FAIL:-}" ]] || fail "Fake failure of $1, session ${BW_SESSION:-none}."
+[[ $1 != "${FAKE_BW_FAIL:-}" ]] || fail "Fake failure of $1, session ${BW_SESSION:-none}"$'\e[31m.'
+[[ $1 != "${FAKE_BW_HANG:-}" ]] || exec sleep 20
 
 status=$(jq -r .status "$FAKE_BW_DB")
 case $* in
@@ -70,7 +71,7 @@ esac
 case $* in
   sync) echo 'Syncing complete.' ;;
   'list items') jq -c '[.items[] | select(.deletedDate == null)]' "$FAKE_BW_DB" ;;
-  'list folders') jq -c '.folders + [{id: null, name: "No Folder"}]' "$FAKE_BW_DB" ;;
+  'list folders') jq -c '.folders + [{id: "", name: "No Folder"}]' "$FAKE_BW_DB" ;;
   'get item '*) jq -ce --arg id "$3" '.items[] | select(.id == $id)' "$FAKE_BW_DB" || fail 'Not found.' ;;
   *) fail "Fake bw: not supported: $*" ;;
 esac

@@ -9,6 +9,10 @@ quit() {
 cleanup() {
   local rc=$?
   trap '' HUP INT QUIT TERM
+  if ! snapshot_delete; then
+    say 'The snapshot could not be deleted.'
+    rc=1
+  fi
   if ! bw_lock; then
     [[ ! $SESSION ]] || say 'bw lock failed. The session key is gone with this process.'
     rc=1
@@ -21,11 +25,11 @@ serve() {
   [[ $SELF != "$(readlink -m ~/.claude/plugins)"/* ]] ||
     die 'serve runs only from your own checkout, not from ~/.claude/plugins'
 
-  STATE=${COUNTERSIGN_STATE_DIR:-~/.local/state/countersign}
   mkdir -p "$STATE/bw"
   chmod 700 "$STATE" "$STATE/bw"
   exec {LOCK}>"$STATE/serve.lock"
   flock -n "$LOCK" || die 'already running'
+  snapshot_delete || die 'cannot delete the old snapshot'
   # shellcheck disable=SC2034  # TTY_OUT is used in the other files
   {
     exec {TTY_IN}<"${COUNTERSIGN_TTY_IN:-/dev/tty}" {TTY_OUT}>"${COUNTERSIGN_TTY_OUT:-/dev/tty}"
@@ -39,6 +43,7 @@ serve() {
   trap 'quit 143' TERM
 
   bw_unlock || die 'Bitwarden is not unlocked'
+  snapshot_build || die 'cannot read Bitwarden'
   say 'Unlocked. q lock and quit'
   while IFS= read -r -u "$TTY_IN" line && [[ $line != q ]]; do :; done
   quit 0

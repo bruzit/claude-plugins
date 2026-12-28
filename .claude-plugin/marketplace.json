@@ -6,6 +6,11 @@
   },
   "plugins": [
     {
+      "name": "countersign",
+      "source": "./plugins/countersign",
+      "description": "Countersign: look up Bitwarden entries without seeing a secret."
+    },
+    {
       "name": "finance",
       "source": "./plugins/finance",
       "description": "Finance: fair internal prices of things."

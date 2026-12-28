@@ -26,18 +26,19 @@ bw_run() {
   say "\$ bw $*"
   out=$({
     # setsid: Ctrl-C must not reach `bw lock`; Node resets ignored signals to their default.
-    bw_env setsid --wait bw --nointeraction "$@" 2>&1 >&3 3>&- </dev/null |
+    # So Ctrl-C cannot stop a hanging `bw` either: hence the time limit.
+    bw_env setsid --wait timeout -k 5 60 bw --nointeraction "$@" 2>&1 >&3 3>&- </dev/null |
       mask_session | sanitize >&"$TTY_OUT"
     exit "${PIPESTATUS[0]}"
   } 3>&1) || rc=$?
   if [[ $out ]]; then
     case $1 in
-      status | lock) say "  out    $out" ;;
+      status | sync | lock) say "  out    $out" ;;
       *) say '  out    ‹secret output›' ;;
     esac
   fi
   say "  exit   $rc"
-  printf '%s\n' "$out"
+  printf '%s\n' "$out" 2>/dev/null || return 1
   return "$rc"
 }
 

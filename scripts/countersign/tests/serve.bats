@@ -22,7 +22,7 @@ assert_locked() {
   assert_locked
   # Without setsid a second Ctrl-C kills the real `bw lock`; the fake, a Bash script, would survive it.
   run cat "$FAKE_LOG"
-  assert_line 'setsid --wait bw --nointeraction lock'
+  assert_line 'setsid --wait timeout -k 5 60 bw --nointeraction lock'
   run stat -c %a "$COUNTERSIGN_STATE_DIR" "$COUNTERSIGN_STATE_DIR/bw" "$COUNTERSIGN_STATE_DIR/serve.lock"
   assert_output $'700\n700\n600'
   assert_no_canary
@@ -183,7 +183,7 @@ assert_locked() {
   assert_line '  out    ‹secret output›'
   assert_line '  exit   0'
   assert_line '$ bw lock'
-  assert_line '  err    Fake failure of lock, session ‹session key›.'
+  assert_line '  err    Fake failure of lock, session ‹session key›?[31m.'
   assert_line '  exit   1'
 }
 

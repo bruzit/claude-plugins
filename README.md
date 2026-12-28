@@ -28,16 +28,23 @@ Maturity: `v0`, best-effort support.
   - names what is lost in every row that removes something; if it exists nowhere else, that row needs its own yes;
   - checks again afterwards, then says "Safe to close" or what is still open, and prints the command that ends the session; it does not end it itself.
 - Method and limits: [`SKILL.md`](plugins/session/skills/close/SKILL.md). Only the text of the skill holds it to these rules, nothing enforces them.
-- Script [`countersign`](scripts/countersign), not a plugin: work with Bitwarden secrets that a session may prepare but never see. This version only unlocks the vault:
+- Script [`countersign`](scripts/countersign), not a plugin: work with Bitwarden secrets that a session may prepare but never see. This version unlocks the vault and lists its structure:
   - `countersign serve` runs in your own terminal, unlocks Bitwarden there and keeps the session key in its memory; `q`, end of input, Ctrl-C or closing the terminal locks the vault;
+  - `countersign bw ls [<folder>]`, `bw find <text>` and `bw show <ref>` work in a session while `serve` runs. They print folders, names, usernames, URLs without login and query, field names, text and boolean fields; of a password, TOTP, note, hidden or other field only whether it is set; of a card, identity or SSH key only name and folder;
   - it shows every `bw` command it runs, with its errors and exit code; secret output and the session key are masked;
-  - limit: it protects against a careless agent, not against a hostile process of the same user.
+  - limits:
+    - it protects against a careless agent, not against a hostile process of the same user;
+    - a secret kept in a name, username, URL path or text field is shown as it is: move it to a password or hidden field first;
+    - no idle lock: the vault stays open until `serve` ends;
+    - Ctrl-C and closing the terminal wait for a running `bw` command, at most about a minute, then lock;
+    - after `kill -9` or a power cut no lock runs, and the list without values stays on disk until the next `serve`; the session key is gone with the process.
+- Plugin `countersign`, skill `countersign`: tells a session to use that command and never `bw`: [`SKILL.md`](plugins/countersign/skills/countersign/SKILL.md). It does not install the command.
 
 ## Requirements
 
 - [Claude Code](https://code.claude.com/docs) with plugin support.
 - Optional: web search, to find comparables. The skill opens only sites that allow it and asks you to paste prices from the others; without web search the skill uses the prices you give and its default curves.
-- `countersign`: Linux, Bash 5.1 or newer, [Bitwarden CLI](https://bitwarden.com/help/cli/) (`bw`), `jq`, `flock` and `setsid` (util-linux).
+- `countersign`: Linux, Bash 5.1 or newer, [Bitwarden CLI](https://bitwarden.com/help/cli/) (`bw`), `jq`, `flock` and `setsid` (util-linux), `timeout` (coreutils).
 
 ## Installation and Setup
 
@@ -45,11 +52,12 @@ In Claude Code:
 
 ```text
 /plugin marketplace add bruzit/claude-plugins
+/plugin install countersign@bruzit
 /plugin install finance@bruzit
 /plugin install session@bruzit
 ```
 
-`countersign` is not installed by a plugin and refuses to run from the marketplace clone in `~/.claude/plugins`, which updates by itself. Clone the repository elsewhere and link the command:
+The command `countersign` is not installed by the plugin and `serve` refuses to run from the marketplace clone in `~/.claude/plugins`, which updates by itself. Clone the repository elsewhere and link the command:
 
 ```shell
 git clone https://github.com/bruzit/claude-plugins
@@ -71,7 +79,7 @@ Defaults (retention curves, condition factors, haggle margin) are starting assum
 
 Close a session: "close the session", "is anything left before I leave", or `/session:close`. `/session:close report-only` shows the table and stops. Tasks are handed over to the places your `CLAUDE.md` names, else to an issue or a file.
 
-Unlock Bitwarden: `countersign serve` in a terminal of your own; `q` and Enter locks it.
+Unlock Bitwarden: `countersign serve` in a terminal of your own; `q` and Enter locks it. Meanwhile ask a session, for example "which entries are in my Bitwarden folder Infra". The list is made at the start of `serve`; restart it after changes in the vault.
 
 ## Support
 
@@ -83,7 +91,7 @@ Install the pre-commit hooks once per clone: `pre-commit install` ([pre-commit](
 
 Run MegaLinter locally: [BruzIT GitHub Actions and Workflows: Linting](https://github.com/bruzit/github-actions-and-workflows#linting).
 
-Layout: one directory per plugin under `plugins/`, each with `.claude-plugin/plugin.json`, `skills/` and `evals/`; unit tests of skill scripts in `tests/`. Tools that are not plugins: one directory each under `scripts/`, with their own `tests/`.
+Layout: one directory per plugin under `plugins/`, each with `.claude-plugin/plugin.json`, `skills/` and, except `countersign`, `evals/`; unit tests of skill scripts in `tests/`. Tools that are not plugins: one directory each under `scripts/`, with their own `tests/`.
 
 ## Testing
 
@@ -97,7 +105,7 @@ Run the tests of `countersign`: `bats scripts/countersign/tests`, with `bats`, `
 
 | Workflow                                                            | Trigger                          | Purpose                                                                      |
 |---------------------------------------------------------------------|----------------------------------|------------------------------------------------------------------------------|
-| [BATS](.github/workflows/bats.yaml)                                 | Pull request                     | Tests of `countersign`                                                       |
+| [BATS](.github/workflows/bats.yaml)                                 | Pull request                     | Tests of `countersign`, when it changed; required check `Required (BATS)`    |
 | [MegaLinter](.github/workflows/megalinter.yaml)                     | Pull request                     | Lint changed files; required check `Required (MegaLinter)`                   |
 | [MegaLinter Scheduled](.github/workflows/megalinter-scheduled.yaml) | Weekly, Monday 06:43 UTC; manual | Lint the whole codebase                                                      |
 | [Python](.github/workflows/python.yaml)                             | Pull request                     | Unit tests of the skill scripts                                              |
