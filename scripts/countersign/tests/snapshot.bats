@@ -16,8 +16,8 @@ show() {
 }
 
 assert_no_snapshot() {
-  run ls "$COUNTERSIGN_STATE_DIR"
-  assert_output $'bw\nserve.lock'
+  run find "$COUNTERSIGN_STATE_DIR" -name 'snapshot*'
+  assert_output ''
 }
 
 @test "snapshot holds no canary" {

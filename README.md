@@ -28,14 +28,20 @@ Maturity: `v0`, best-effort support.
   - names what is lost in every row that removes something; if it exists nowhere else, that row needs its own yes;
   - checks again afterwards, then says "Safe to close" or what is still open, and prints the command that ends the session; it does not end it itself.
 - Method and limits: [`SKILL.md`](plugins/session/skills/close/SKILL.md). Only the text of the skill holds it to these rules, nothing enforces them.
-- Script [`countersign`](scripts/countersign), not a plugin: work with Bitwarden secrets that a session may prepare but never see. This version unlocks the vault, lists its structure and takes plans; no plan is reviewed or run yet:
+- Script [`countersign`](scripts/countersign), not a plugin: work with Bitwarden secrets that a session may prepare but never see. This version unlocks the vault, lists its structure, and shows you a secret a session asked for, after your approval:
   - `countersign serve` runs in your own terminal, unlocks Bitwarden there and keeps the session key in its memory; `q`, end of input, Ctrl-C or closing the terminal locks the vault;
   - `countersign bw ls [<folder>]`, `bw find <text>` and `bw show <ref>` work in a session while `serve` runs. They print folders, names, usernames, URLs without login and query, field names, text and boolean fields; of a password, TOTP, note, hidden or other field only whether it is set; of a card, identity or SSH key only name and folder;
   - `countersign submit <file>` checks a plan, stores it in `~/.local/state/countersign/spool` and prints its ID; `countersign status [<id> [--wait [<seconds>]]]` prints its state as JSON, without an ID the plans of the last 7 days. `--wait` waits 540 seconds by default, `0` until the decision. Exit codes with an ID: 0 done, 1 unknown, 10 open, 11 failed, 12 closed; a plan still pending after 24 hours counts as closed;
+  - `serve` offers each waiting plan for review, the oldest first. It reads Bitwarden again, says in its own words what the plan does and asks `Apply?`: `y` runs it, `r` rejects it with a comment for the session, anything else leaves it waiting, and `l` shows waiting plans again. Title, reason and origin are marked as claimed by the session. What you typed before the question is thrown away;
+  - a secret appears on the alternate screen of the terminal until you press a key. The session learns only that the plan is done; of a failed step it gets the command, exit code and masked error text;
+  - `audit.jsonl` in `~/.local/state/countersign` and the system journal (`logger -t countersign`) record every start, decision, shown secret and lock, with plan ID, hash and reference, never a value, title, reason or comment;
   - it shows every `bw` command it runs, with its errors and exit code; secret output and the session key are masked;
   - limits:
     - it protects against a careless agent, not against a hostile process of the same user;
     - a secret kept in a name, username, URL path or text field is shown as it is: move it to a password or hidden field first;
+    - a shown secret stays visible until you press a key, also to whoever sees your shared screen; a terminal or multiplexer without an alternate screen keeps it in its scrollback;
+    - of a secret longer than the window you see only the end: enlarge the window before you approve;
+    - control characters in a secret are shown as `?`, and a line below it says so;
     - no idle lock: the vault stays open until `serve` ends;
     - Ctrl-C and closing the terminal wait for a running `bw` command, at most about a minute, then lock;
     - after `kill -9` or a power cut no lock runs, and the list without values stays on disk, no longer shown, until the next `serve`; the session key is gone with the process;
@@ -46,7 +52,7 @@ Maturity: `v0`, best-effort support.
 
 - [Claude Code](https://code.claude.com/docs) with plugin support.
 - Optional: web search, to find comparables. The skill opens only sites that allow it and asks you to paste prices from the others; without web search the skill uses the prices you give and its default curves.
-- `countersign`: Linux, Bash 5.1 or newer, [Bitwarden CLI](https://bitwarden.com/help/cli/) (`bw`), `jq`, [`yq` 4 by Mike Farah](https://github.com/mikefarah/yq) (not the `yq` package of Ubuntu), `flock` and `setsid` (util-linux), coreutils.
+- `countersign`: Linux, Bash 5.1 or newer, [Bitwarden CLI](https://bitwarden.com/help/cli/) (`bw`), `jq`, [`yq` 4 by Mike Farah](https://github.com/mikefarah/yq) (not the `yq` package of Ubuntu), `flock`, `setsid` and `logger` (util-linux), `find`, coreutils.
 
 ## Installation and Setup
 
@@ -81,9 +87,22 @@ Defaults (retention curves, condition factors, haggle margin) are starting assum
 
 Close a session: "close the session", "is anything left before I leave", or `/session:close`. `/session:close report-only` shows the table and stops. Tasks are handed over to the places your `CLAUDE.md` names, else to an issue or a file.
 
-Unlock Bitwarden: `countersign serve` in a terminal of your own; `q` and Enter locks it. Meanwhile ask a session, for example "which entries are in my Bitwarden folder Infra". The list is made at the start of `serve`; restart it after changes in the vault.
+Unlock Bitwarden: `countersign serve` in a terminal of your own; `q` and Enter locks it. Meanwhile ask a session, for example "which entries are in my Bitwarden folder Infra". The list is made at the start of `serve` and again for every plan; restart it after other changes in the vault.
 
-A plan has 1 to 50 steps; the only step type so far, `bw-show`, names one `password`, `totp`, `notes` or `field:<name>` of an entry:
+See a secret: ask a session, for example "show me the NAS password". It submits a plan and names its ID; the review appears in the terminal of `serve`:
+
+```text
+Plan 7f3a91c2  sha256 91c2f0a1b2c3  claimed: pid 4711 · "~/Projects/example"
+claimed title: "Show the NAS password"
+claimed reason: "you asked for it"
+Shows you the password of Bitwarden "Infra/NAS admin".
+The agent does not get it.
+Apply? [y/N/r(eject with comment)]
+```
+
+A plan is closed without a question when its entry or field is gone (`stale`), Bitwarden cannot be read (`not-ready`), it was changed after `submit` (`invalid`) or is over 24 hours old (`expired`); one that was running when `serve` ended is closed as `interrupted`. At its start `serve` deletes plans and their states older than 7 days.
+
+A plan has 1 to 50 steps; the only step type so far, `bw-show`, names one `password`, `totp` (the current code, not the seed; Bitwarden may ask for a premium account), `notes` or `field:<name>` of an entry:
 
 ```yaml
 version: 1

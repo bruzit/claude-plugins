@@ -12,9 +12,10 @@ setup() {
   export COUNTERSIGN_STATE_DIR=$BATS_TEST_TMPDIR/state
   export COUNTERSIGN_TTY_IN=$BATS_TEST_TMPDIR/tty_in COUNTERSIGN_TTY_OUT=$BATS_TEST_TMPDIR/tty_out
   export FAKE_BW=$BATS_TEST_DIRNAME/bin/bw FAKE_BW_DB=$BATS_TEST_TMPDIR/db.json FAKE_LOG=$BATS_TEST_TMPDIR/log
+  export FAKE_JOURNAL=$BATS_TEST_TMPDIR/journal
   mkdir "$BIN" "$HOME" "$TMPDIR" "$COUNTERSIGN_STATE_DIR"
-  touch "$OUT" "$FAKE_LOG" "$COUNTERSIGN_TTY_IN" "$COUNTERSIGN_TTY_OUT"
-  for cmd in bw chmod flock head jq ln mkdir mktemp mv readlink rm setsid sha256sum sleep stat timeout yq; do
+  touch "$OUT" "$FAKE_LOG" "$FAKE_JOURNAL" "$COUNTERSIGN_TTY_IN" "$COUNTERSIGN_TTY_OUT"
+  for cmd in bw chmod find flock head jq ln logger mkdir mktemp mv readlink rm setsid sha256sum sleep stat stty tee timeout touch yq; do
     ln -s "$BATS_TEST_DIRNAME/bin/shim" "$BIN/$cmd"
   done
   seed_db
@@ -114,10 +115,11 @@ tty_out() {
   cat "$COUNTERSIGN_TTY_OUT"
 }
 
+# <text> [<times>]
 wait_for_tty() {
   local _
   for _ in {1..100}; do
-    ! grep -qF -- "$1" "$COUNTERSIGN_TTY_OUT" || return 0
+    (($(grep -aoF -- "$1" "$COUNTERSIGN_TTY_OUT" | wc -l) < ${2:-1})) || return 0
     sleep 0.1
   done
   fail "not in the terminal: $1"
@@ -129,6 +131,6 @@ vault_status() {
 
 assert_no_canary() {
   run grep -rlE 'CANARY|Q0FOQVJZ|NBTkFSW|DQU5BUl' \
-    "$COUNTERSIGN_STATE_DIR" "$TMPDIR" "$FAKE_LOG" "$OUT" "$COUNTERSIGN_TTY_OUT"
+    "$COUNTERSIGN_STATE_DIR" "$TMPDIR" "$FAKE_LOG" "$FAKE_JOURNAL" "$OUT" "$COUNTERSIGN_TTY_OUT"
   assert_failure 1
 }

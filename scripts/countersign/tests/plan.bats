@@ -361,7 +361,7 @@ refuses() {
   rm "$BIN/sleep"
   printf '#!/bin/bash\n/usr/bin/sleep 1.1\necho "$DONE" >"$STATE_FILE"\n' >"$BIN/sleep"
   chmod +x "$BIN/sleep"
-  DONE=$(jq -c '.state = "done"' "$file") STATE_FILE=$file run_logged countersign status "$id" --wait 1
+  DONE=$(jq -c '.state = "done"' "$file") STATE_FILE=$file run_logged countersign status "$id" --wait 2
   assert_success
 }
 

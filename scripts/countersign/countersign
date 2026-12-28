@@ -9,6 +9,8 @@ fi
 set +a -euo pipefail
 umask 077
 ulimit -c 0
+# A core handler behind a pipe ignores the limit.
+echo 0 2>/dev/null >/proc/self/coredump_filter || :
 # shellcheck disable=SC2086  # names only
 unset ${!BW_@} ${!BITWARDENCLI_@}
 
@@ -18,6 +20,8 @@ LIB=${SELF%/*}/lib
 . "$LIB/common.sh"
 # shellcheck source=lib/bw.sh
 . "$LIB/bw.sh"
+# shellcheck source=lib/audit.sh
+. "$LIB/audit.sh"
 # shellcheck source=lib/snapshot.sh
 . "$LIB/snapshot.sh"
 # shellcheck source=lib/serve.sh

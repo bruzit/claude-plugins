@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 
 # `unset` also drops an export attribute inherited from the caller.
-unset SESSION
+unset SESSION VALUE
 SESSION=
 LOCK_DUE=
 
@@ -20,6 +20,7 @@ mask_session() {
   done
 }
 
+# Leaves a masked copy of stderr in spool/work/err.
 bw_run() {
   local +x out
   local rc=0
@@ -28,7 +29,7 @@ bw_run() {
     # setsid: Ctrl-C must not reach `bw lock`; Node resets ignored signals to their default.
     # So Ctrl-C cannot stop a hanging `bw` either: hence the time limit.
     bw_env setsid --wait timeout -k 5 60 bw --nointeraction "$@" 2>&1 >&3 3>&- </dev/null |
-      mask_session | sanitize >&"$TTY_OUT"
+      mask_session | sanitize | { tee "$STATE/spool/work/err" 2>/dev/null; } >&"$TTY_OUT"
     exit "${PIPESTATUS[0]}"
   } 3>&1) || rc=$?
   if [[ $out ]]; then
@@ -63,4 +64,37 @@ bw_unlock() {
 bw_lock() {
   [[ $LOCK_DUE ]] || return 0
   bw_run lock >/dev/null
+}
+
+# item|totp <id> <field of a reference>: one secret -> VALUE, and what to say about it -> VALUE_NOTE.
+# Fails with the exit code of `bw`, or with an empty VALUE.
+bw_value() {
+  local rc=0
+  # Signals ignored, as in snapshot_build. The x keeps line breaks at the end.
+  VALUE=$(
+    trap '' HUP INT QUIT TERM
+    bw_run get "$1" "$2" | jq -Rsj --arg field "$3" '
+      (if $field == "totp" then rtrimstr("\n")
+      else
+        fromjson
+        | if $field == "password" then .login.password
+          elif $field == "notes" then .notes
+          else first(.fields[] | select(.name == $field[6:]) | .value | select(. != null and . != "")) end
+      end | strings | select(. != "")) as $value
+      | "(?![\\n\\t])\\p{Cc}" as $control
+      | ([$value | "\(length) characters" + (split("\n") | if length > 1 then " in \(length) lines" else "" end),
+          (select(test("\\A\\s|\\s\\z")) | "starts or ends with a space, tab or line break"),
+          (select(test($control)) | "control characters are shown as ?"),
+          (select(test("[\\p{Cf}\\p{Zl}\\p{Zp}]")) | "contains invisible characters")] | join("; ")),
+        "\n", ($value | gsub($control; "?"))
+    ' 2>/dev/null
+    rc=${PIPESTATUS[0]}
+    printf x
+    exit "$rc"
+  ) || rc=$?
+  VALUE=${VALUE%x}
+  # shellcheck disable=SC2034  # used in serve.sh
+  VALUE_NOTE=${VALUE%%$'\n'*}
+  VALUE=${VALUE#*$'\n'}
+  return "$rc"
 }
