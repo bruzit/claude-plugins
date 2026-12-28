@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.12.0](https://github.com/bruzit/claude-plugins/compare/v0.11.0...v0.12.0) (2026-12-28)
+
+### Features
+
+* **countersign:** submit plans and wait for the decision ([6d93be7](https://github.com/bruzit/claude-plugins/commit/6d93be772f12183bcc109d4d0103b68892426bba))
+
 ## [0.11.0](https://github.com/bruzit/claude-plugins/compare/v0.10.0...v0.11.0) (2026-12-28)
 
 ### Features
