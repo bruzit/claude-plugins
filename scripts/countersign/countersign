@@ -18,10 +18,15 @@ LIB=${SELF%/*}/lib
 . "$LIB/common.sh"
 # shellcheck source=lib/bw.sh
 . "$LIB/bw.sh"
+# shellcheck source=lib/snapshot.sh
+. "$LIB/snapshot.sh"
 # shellcheck source=lib/serve.sh
 . "$LIB/serve.sh"
 
-case $* in
-  serve) serve ;;
-  *) die 'usage: countersign serve' ;;
+STATE=${COUNTERSIGN_STATE_DIR:-~/.local/state/countersign}
+
+case "$# ${*:1:2}" in
+  '1 serve') serve ;;
+  '2 bw ls' | '3 bw ls' | '3 bw find' | '3 bw show') snapshot_print "${@:2}" ;;
+  *) die 'usage: countersign serve | bw ls [<folder>] | bw find <text> | bw show <ref>' ;;
 esac

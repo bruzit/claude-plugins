@@ -5,9 +5,11 @@ die() {
   exit "${2:-1}"
 }
 
-# Replaces control characters and direction overrides, line by line.
+# jq: replaces control characters and direction overrides.
+CLEAN='def clean: gsub("[\\p{Cc}\\x{200E}\\x{200F}\\x{202A}-\\x{202E}\\x{2066}-\\x{2069}]"; "?");'
+
 sanitize() {
-  jq -Rr --unbuffered 'gsub("[\\p{Cc}\\x{200E}\\x{200F}\\x{202A}-\\x{202E}\\x{2066}-\\x{2069}]"; "?")'
+  jq -Rr --unbuffered "$CLEAN clean"
 }
 
 # A closed terminal must not stop the caller: the vault still has to be locked.

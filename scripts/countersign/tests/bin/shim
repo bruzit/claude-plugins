@@ -4,7 +4,7 @@ name=${0##*/}
 {
   printf '%s\n' "$name $*"
   while IFS= read -r -d '' var; do
-    [[ $var == BW_SESSION=CANARY-SESSION && $name =~ ^(bw|setsid)$ ]] || [[ $var != *CANARY* ]] || printf 'env %s\n' "$var"
+    [[ $var == BW_SESSION=CANARY-SESSION && $name =~ ^(bw|setsid|timeout)$ ]] || [[ $var != *CANARY* ]] || printf 'env %s\n' "$var"
   done <"/proc/$$/environ"
 } >>"$FAKE_LOG"
 if [[ $name == bw ]]; then

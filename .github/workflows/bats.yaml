@@ -3,16 +3,34 @@ name: BATS
 
 on:
   pull_request:
-    paths:
-      - .github/workflows/bats.yaml
-      - scripts/countersign/**
 
 permissions:
   contents: read
 
 jobs:
+  gate:
+    name: Gate
+    runs-on: ubuntu-slim
+    permissions:
+      pull-requests: read
+    outputs:
+      run: ${{ steps.changes.outputs.run }}
+    steps:
+      - name: Detect BATS inputs
+        id: changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          files=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate --jq '.[].filename')
+          run=false
+          grep -qE '^(scripts/countersign/|\.github/workflows/bats\.yaml$)' <<<"$files" && run=true
+          echo "run=$run" >>"$GITHUB_OUTPUT"
+
   bats:
     name: BATS
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
     runs-on: ubuntu-slim
     steps:
       - name: Checkout
@@ -23,3 +41,13 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends bats bats-assert bats-support jq
       - name: Run BATS
         run: bats scripts/countersign/tests
+
+  required:
+    name: Required (BATS)
+    needs: [gate, bats]
+    if: always()
+    runs-on: ubuntu-slim
+    permissions: {}
+    steps:
+      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
