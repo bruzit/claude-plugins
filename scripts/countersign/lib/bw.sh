@@ -93,7 +93,7 @@ bw_value() {
     exit "$rc"
   ) || rc=$?
   VALUE=${VALUE%x}
-  # shellcheck disable=SC2034  # used in serve.sh
+  # shellcheck disable=SC2034  # used in steps/bw-show.sh
   VALUE_NOTE=${VALUE%%$'\n'*}
   VALUE=${VALUE#*$'\n'}
   return "$rc"

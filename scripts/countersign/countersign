@@ -24,6 +24,10 @@ LIB=${SELF%/*}/lib
 . "$LIB/audit.sh"
 # shellcheck source=lib/snapshot.sh
 . "$LIB/snapshot.sh"
+# shellcheck source=lib/review.sh
+. "$LIB/review.sh"
+# shellcheck source=lib/steps/bw-show.sh
+. "$LIB/steps/bw-show.sh"
 # shellcheck source=lib/serve.sh
 . "$LIB/serve.sh"
 # shellcheck source=lib/plan.sh
