@@ -5,22 +5,9 @@
 
 load helpers
 load review
+load target
 
 PASSWORD="{from: 'bw:$REF#password'}"
-
-# A repository that ignores .env files, and a config that allows them there.
-project() {
-  DIR=$HOME/example TARGET=$HOME/example/.env.plan
-  mkdir "$DIR"
-  git init -q "$DIR"
-  printf '.env*\n' >"$DIR/.gitignore"
-  allow "$HOME/*/.env*"
-}
-
-allow() {
-  printf 'env-write:\n  paths:\n' >"$COUNTERSIGN_CONFIG_DIR/config.yaml"
-  printf '    - "%s"\n' "$@" >>"$COUNTERSIGN_CONFIG_DIR/config.yaml"
-}
 
 # <line of values…>: a plan that writes TARGET.
 env_plan() {
@@ -33,52 +20,10 @@ submit_env() {
   submit_file
 }
 
-# Submits the plan, approves it and waits for <state>.
+# <state> <line of values…>
 run_env() {
-  local asked
-  asked=$(grep -aoF 'Apply? [' "$COUNTERSIGN_TTY_OUT" | wc -l)
-  submit_env "${@:2}"
-  [[ ${SERVE:-} ]] || start_unlocked
-  wait_for_tty 'Apply? [' "$((asked + 1))"
-  tty_feed y
-  wait_for_state "$1"
-}
-
-# <text>: `submit` refuses the plan.
-refused() {
-  run_logged countersign submit "$PLAN"
-  assert_failure 1
-  assert_output --partial "$1"
-  assert [ ! -e "$COUNTERSIGN_STATE_DIR/spool/pending" ] || [ ! "$(ls "$COUNTERSIGN_STATE_DIR/spool/pending")" ]
-}
-
-# <text>: what the agent learns about the failed step.
-assert_error() {
-  run_logged countersign status "$id"
-  assert_failure 11
-  run jq -r '.steps[-1].error.stderr[]' <<<"$output"
-  assert_output --partial "$1"
-}
-
-# <text>: `serve` closed the plan without a question.
-assert_not_ready() {
-  wait_for_state closed
-  run_logged countersign status "$id"
-  assert_failure 12
-  run jq -r '.reason, .comment' <<<"$output"
-  assert_line --index 0 not-ready
-  assert_line --index 1 --partial "$1"
-}
-
-# What the terminal shows, with the lines that were cut to its width put together.
-unwrapped() {
-  tty_out | sed -z 's/\n    //g'
-}
-
-# No temporary file is left.
-assert_files() {
-  run ls -A "$DIR"
-  assert_output "$(printf '%s\n' "$@")"
+  env_plan "${@:2}"
+  run_plan "$1"
 }
 
 @test "writes a new file: review, mode, state and audit" {
@@ -369,7 +314,7 @@ EOF
 }
 
 @test "values are checked at submit" {
-  local values
+  local values text
   project
   for values in 'A-B: {literal: a}' '1A: {literal: a}' '"A=B": {literal: a}' '"": {literal: a}' 'é: {literal: a}'; do
     env_plan "$values"
@@ -381,6 +326,9 @@ EOF
   done
   env_plan 'A: {literal: [a]}'
   refused 'A: literal must be a text'
+  printf -v text '%1001s' ''
+  env_plan "A: {literal: '$text'}"
+  refused 'A: literal must have at most 1000 characters'
   env_plan "A: {from: 'bw:$REF#username'}"
   refused 'A: from must be'
   env_plan 'A: {literal: "a\nb"}'
@@ -398,6 +346,16 @@ EOF
   refused "path $TARGET: used more than once"
 }
 
+@test "literal of 1000 characters is written" {
+  local text
+  project
+  printf -v text '%1000s' ''
+  run_env 'done' "A: {literal: '${text// /é}'}"
+  run cat "$TARGET"
+  assert_output "A='${text// /é}'"
+  assert_no_canary
+}
+
 @test "without a config every write is refused, also by serve" {
   project
   submit_env "PASSWORD: $PASSWORD"
@@ -407,7 +365,7 @@ EOF
   refused "env-write: {paths: [\"$TARGET\"]}"
   run tty_out
   refute_output --partial 'Apply?'
-  allow "$HOME/*/.env*"
+  allow env-write "$HOME/*/.env*"
   submit_env "PASSWORD: $PASSWORD"
   wait_for_tty 'Apply?'
   assert_no_canary
@@ -441,7 +399,11 @@ EOF
   mkdir "$COUNTERSIGN_CONFIG_DIR/config.yaml"
   refused 'the config cannot be read'
   rmdir "$COUNTERSIGN_CONFIG_DIR/config.yaml"
-  allow /a '/b/*' "$TARGET"
+  printf '"new\\x07-write": {paths: [/a]}\n' >"$COUNTERSIGN_CONFIG_DIR/config.yaml"
+  refused 'the config: unknown key new?-write, a newer version of countersign may be needed'
+  echo 'env-write: {paths: [/a], warn: b}' >"$COUNTERSIGN_CONFIG_DIR/config.yaml"
+  refused 'the config: env-write: unknown key warn, a newer version of countersign may be needed'
+  allow env-write /a '/b/*' "$TARGET"
   submit_file
 }
 
@@ -451,7 +413,7 @@ EOF
   echo 'a: [' >"$COUNTERSIGN_CONFIG_DIR/config.yaml"
   start_unlocked
   assert_not_ready 'the config is not readable as YAML'
-  allow "$HOME/*/.env*"
+  allow env-write "$HOME/*/.env*"
   submit_env 'A: {literal: a}'
   wait_for_tty 'Apply?'
 }
@@ -475,7 +437,7 @@ EOF
   echo '!.env.x' >>"$DIR/.gitignore"
   TARGET=$DIR/.env.x env_plan 'A: {literal: a}'
   refused 'does not ignore it'
-  allow "$DIR/.git/*" "$DIR/.env*"
+  allow env-write "$DIR/.git/*" "$DIR/.env*"
   TARGET=$DIR/.git/.env env_plan 'A: {literal: a}'
   refused 'Git cannot tell'
   echo garbage >"$DIR/.git/HEAD"
@@ -573,7 +535,7 @@ EOF
   project
   printf 'A=1\n' >"$TARGET"
   rm "$BIN/mv"
-  printf '#!/bin/bash\n[[ $* == *.env.plan* ]] || exec /usr/bin/mv "$@"\n/usr/bin/stat -c "%%a %%n" .env.plan* >"%s"\necho mv failed >&2\nexit 1\n' \
+  printf '#!/bin/bash\n[[ ${@: -1} == ./.env.plan ]] || exec /usr/bin/mv "$@"\n/usr/bin/stat -c "%%a %%n" .env.plan .env.*.plan >"%s"\necho mv failed >&2\nexit 1\n' \
     "$BATS_TEST_TMPDIR/seen" >"$BIN/mv"
   chmod +x "$BIN/mv"
   chmod 644 "$TARGET"
@@ -581,7 +543,7 @@ EOF
   assert_error 'the target cannot be replaced: mv failed'
   run cat "$BATS_TEST_TMPDIR/seen"
   assert_line --index 0 '644 .env.plan'
-  assert_line --index 1 --regexp '^600 \.env\.plan\..{6}$'
+  assert_line --index 1 --regexp '^600 \.env\..{6}\.plan$'
   assert_files .env.plan .git .gitignore
   run cat "$TARGET"
   assert_output A=1
@@ -599,7 +561,7 @@ EOF
   echo garbage >"$DIR/.git/HEAD"
   PATH=$BIN run "$BASH" -c '. "$1/lib/common.sh"; . "$1/lib/target.sh"
     exec {TTY_OUT}>>"$COUNTERSIGN_TTY_OUT"
-    ENV_PATHS=("$2"); target_enter "$2"' _ "$ROOT" "$TARGET"
+    ALLOWED=("env-write $2"); target_enter env-write "$2"' _ "$ROOT" "$TARGET"
   assert_failure 1
   run tty_out
   assert_line --regexp '^  err    fatal: '

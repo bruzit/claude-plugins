@@ -66,8 +66,9 @@ bw_lock() {
   bw_run lock >/dev/null
 }
 
-# display|line <reference>: one secret -> VALUE, and what to say about it -> VALUE_NOTE.
-# For `display` control characters become ?, for `line` the value is exact and has none, or VALUE is empty.
+# display|line|file <reference>: one secret -> VALUE, and what to say about it -> VALUE_NOTE.
+# For `display` control characters become ?. For `line` the value is exact and has none, or VALUE is empty.
+# For `file` it is exact too, tabs and line breaks included, but ends with exactly one line break.
 # Fails with the exit code of `bw`, or with an empty VALUE.
 bw_value() {
   local ref=${2#bw:} what=item rc=0
@@ -85,14 +86,20 @@ bw_value() {
           elif $field == "notes" then .notes
           else first(.fields[] | select(.name == $field[6:]) | .value | select(. != null and . != "")) end
       end | strings | select(. != "")) as $value
-      | "(?![\\n\\t])\\p{Cc}" as $control
-      | if $form == "line" and ($value | test("\\p{Cc}")) then "the value has a line break or another control character\n"
+      | {display: "(?![\\n\\t])\\p{Cc}", line: "\\p{Cc}", file: "\\r(?!\\n)|(?![\\n\\r\\t])\\p{Cc}"}[$form] as $control
+      | (if $form == "file" then $value | [sub("(\\r?\\n)+\\z"; ""), (capture("(?<end>\\r?\\n)(\\r?\\n)*\\z").end // "\n")]
+        else [$value, ""] end) as [$text, $end]
+      | if $form != "display" and ($value | test($control)) then
+          "the value has " + if $form == "line" then "a line break or another control character\n"
+            else "a control character other than line breaks and tabs\n" end
+        elif $form == "file" and ($text | test("\\S") | not) then "the value is blank\n"
         else
-          ([$value | "\(length) characters" + (split("\n") | if length > 1 then " in \(length) lines" else "" end),
+          ([$text | "\(length) characters" + (split("\n") | if length > 1 then " in \(length) lines" else "" end),
             (select(test("\\A\\s|\\s\\z")) | "starts or ends with a space, tab or line break"),
             (select(test($control)) | "control characters are shown as ?"),
-            (select(test("[\\p{Cf}\\p{Zl}\\p{Zp}]")) | "contains invisible characters")] | join("; ")),
-          "\n", ($value | if $form == "line" then . else gsub($control; "?") end)
+            (select(test("[\\p{Cf}\\p{Zl}\\p{Zp}]")) | "contains invisible characters"),
+            (select($form == "file" and ($value | test("\\r"))) | "has Windows line breaks (CRLF), they are kept")] | join("; ")),
+          "\n", ($text | gsub($control; "?")), $end
         end
     ' 2>/dev/null
     rc=${PIPESTATUS[0]}

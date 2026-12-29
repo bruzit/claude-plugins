@@ -28,13 +28,14 @@ Maturity: `v0`, best-effort support.
   - names what is lost in every row that removes something; if it exists nowhere else, that row needs its own yes;
   - checks again afterwards, then says "Safe to close" or what is still open, and prints the command that ends the session; it does not end it itself.
 - Method and limits: [`SKILL.md`](plugins/session/skills/close/SKILL.md). Only the text of the skill holds it to these rules, nothing enforces them.
-- Script [`countersign`](scripts/countersign), not a plugin: work with Bitwarden secrets that a session may prepare but never see. This version unlocks the vault, lists its structure, and, after your approval, shows you a secret a session asked for or writes it to a `.env` file:
+- Script [`countersign`](scripts/countersign), not a plugin: work with Bitwarden secrets that a session may prepare but never see. This version unlocks the vault, lists its structure, and, after your approval, shows you a secret a session asked for or writes it to a `.env` file or a file of its own, such as a private key:
   - `countersign serve` runs in your own terminal, unlocks Bitwarden there and keeps the session key in its memory; `q`, end of input, Ctrl-C or closing the terminal locks the vault;
   - `countersign bw ls [<folder>]`, `bw find <text>` and `bw show <ref>` work in a session while `serve` runs. They print folders, names, usernames, URLs without login and query, field names, text and boolean fields; of a password, TOTP, note, hidden or other field only whether it is set; of a card, identity or SSH key only name and folder;
   - `countersign submit <file>` checks a plan, stores it in `~/.local/state/countersign/spool` and prints its ID; `countersign status [<id> [--wait [<seconds>]]]` prints its state as JSON, without an ID the plans of the last 7 days. `--wait` waits 540 seconds by default, `0` until the decision. Exit codes with an ID: 0 done, 1 unknown, 10 open, 11 failed, 12 closed; a plan still pending after 24 hours counts as closed;
   - `serve` offers each waiting plan for review, the oldest first. It reads Bitwarden again, says in its own words what the plan does and asks `Apply?`: `y` runs it, `r` rejects it with a comment for the session, anything else leaves it waiting, and `l` shows waiting plans again. Title, reason and origin are marked as claimed by the session. What you typed before the question is thrown away;
   - a secret appears on the alternate screen of the terminal until you press a key. The session learns only that the plan is done; of a failed step it gets the command, exit code and masked error text;
   - a `.env` file is written only where your config allows it, and not when Git tracks it or does not ignore it. The review names the file, each key with its source or text, and how many lines are replaced, added and kept. All values are read before the file is touched, and it is replaced at once, with mode `0600`; when anything fails or the file changed after the review, it stays as it was. The session learns path, key names and result;
+  - a secret of several lines, such as a private key in a note, is written to a file of its own under the same rules, with its own list of allowed paths. The whole file is replaced; the review says whether it is new or how large it is now;
   - `audit.jsonl` in `~/.local/state/countersign` and the system journal (`logger -t countersign`) record every start, decision, shown or written secret and lock, with plan ID, hash, reference and path, never a value, literal, title, reason or comment;
   - it shows every `bw` and Git command it runs, with its errors and exit code; secret output and the session key are masked;
   - limits:
@@ -43,9 +44,10 @@ Maturity: `v0`, best-effort support.
     - a shown secret stays visible until you press a key, also to whoever sees your shared screen; a terminal or multiplexer without an alternate screen keeps it in its scrollback;
     - of a secret longer than the window you see only the end: enlarge the window before you approve;
     - control characters in a secret are shown as `?`, and a line below it says so;
-    - a written `.env` file holds the values as plain text, and whatever runs as you can read it, a session too;
-    - the old value of a replaced key is lost, `countersign` keeps no copy;
-    - after `kill -9` or a power cut during a write a temporary file `<name>.??????` with the values can stay beside the target; ignore it in Git too, for example with `.env.*`;
+    - a written file holds the values as plain text, and whatever runs as you can read it, a session too;
+    - the old value of a replaced key, or the old content of a replaced key file, is lost, `countersign` keeps no copy;
+    - after `kill -9` or a power cut during a write a temporary file with the values can stay beside the target, such as `key.AbC123.pem` or `.env.AbC123.plan`; ignore it in Git too, for example with `.env.*` and `*.pem`;
+    - an existing target over 16 KiB or with a NUL byte is refused;
     - a target is replaced, not changed: mode, owner and hard links of the old file are not kept;
     - no idle lock: the vault stays open until `serve` ends;
     - Ctrl-C and closing the terminal wait for a running `bw` command, at most about a minute, then lock;
@@ -57,7 +59,7 @@ Maturity: `v0`, best-effort support.
 
 - [Claude Code](https://code.claude.com/docs) with plugin support.
 - Optional: web search, to find comparables. The skill opens only sites that allow it and asks you to paste prices from the others; without web search the skill uses the prices you give and its default curves.
-- `countersign`: Linux, Bash 5.1 or newer, [Bitwarden CLI](https://bitwarden.com/help/cli/) (`bw`), `jq`, [`yq` 4 by Mike Farah](https://github.com/mikefarah/yq) (not the `yq` package of Ubuntu), `flock`, `setsid` and `logger` (util-linux), `find`, coreutils; `git` for `.env` files in a repository.
+- `countersign`: Linux, Bash 5.1 or newer, [Bitwarden CLI](https://bitwarden.com/help/cli/) (`bw`), `jq`, [`yq` 4 by Mike Farah](https://github.com/mikefarah/yq) (not the `yq` package of Ubuntu), `flock`, `setsid` and `logger` (util-linux), `find`, coreutils; `git` for writing files in a repository.
 
 ## Installation and Setup
 
@@ -84,13 +86,14 @@ It has its own Bitwarden login, apart from yours, in `~/.local/state/countersign
 BITWARDENCLI_APPDATA_DIR=~/.local/state/countersign/bw bw config server https://vault.bitwarden.eu
 ```
 
-To let sessions propose `.env` files, name the allowed paths in `~/.config/countersign/config.yaml`; without it every such plan is refused:
+To let sessions propose `.env` and key files, name the allowed paths of each step type in `~/.config/countersign/config.yaml`; without them every such plan is refused:
 
 ```yaml
 env-write: {paths: ["/home/alice/Projects/*/.env.*"]}
+file-write: {paths: ["/home/alice/Projects/*/*.private-key.pem"]}
 ```
 
-`*`, `?` and `[…]` do not match a slash.
+`*`, `?` and `[…]` do not match a slash. Either line may be missing. A version of `countersign` that does not know a key refuses the config: update it and restart `serve` before you add `file-write`.
 
 ## Usage
 
@@ -154,7 +157,27 @@ Apply? [y/N/r(eject with comment)]
 - An existing file must have only comments, empty lines and `KEY=value` or `export KEY=value`, each on one line, and none of the keys to write twice. The line of a replaced key is written anew, without a comment behind the value; other lines stay byte for byte.
 - A value is quoted only when needed and so that Bash (`source`) and `dotenv` of [direnv](https://direnv.net) read the same. The step fails for a value with a line break or another control character, and for one that has `'` together with `$`, `\n` or `\r`.
 
-`title` has up to 120 characters, the optional `reason` up to 200; a step `id` starts with a lower-case letter and has up to 31 of `a-z`, `0-9` and `_`. Refused: unknown and duplicate keys, anchors, aliases, tags, several documents, control and invisible characters, plan files over 64 KiB. A `.env` file to change may have 16 KiB.
+The step type `file-write` writes one secret to a file of its own, the whole note or field:
+
+```yaml
+version: 1
+title: Write the GitHub App key of example
+steps:
+  - id: key
+    op: file-write
+    path: /home/alice/Projects/example/github-app.private-key.pem
+    from: bw:00000000-0000-4000-8000-000000000002#notes
+```
+
+```text
+Writes all of the note of Bitwarden "Infra/GitHub App" to "/home/alice/Projects/example/github-app.private-key.pem" and replaces the whole file, now 1675 bytes.
+What the file holds now is lost for good.
+The agent learns only the path, but all that runs as you can read a file.
+```
+
+The value is written as it is, with exactly one line break at the end. Windows line breaks are kept, and the terminal says so. A blank value or one with a control character other than line breaks and tabs fails the step.
+
+`title` has up to 120 characters, the optional `reason` up to 200; a step `id` starts with a lower-case letter and has up to 31 of `a-z`, `0-9` and `_`. Refused: unknown and duplicate keys, anchors, aliases, tags, several documents, control and invisible characters, plan files over 64 KiB. A literal may have 1000 characters, a `.env` file to change 16 KiB.
 
 ## Support
 

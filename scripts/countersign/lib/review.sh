@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # shellcheck disable=SC2016  # jq filters
 
-# Plan on stdin -> JSON, per step what `bw-show` shows, or for `env-write` what each key gets.
+# Plan on stdin -> JSON, per step the secret it shows or writes, or for `env-write` what each key gets.
 # Fails when an entry is gone or a field not set.
 plan_targets() {
   jq -c --slurpfile snapshot "$STATE/snapshot.json" "$CLEAN"'
@@ -15,7 +15,7 @@ plan_targets() {
       elif .[$ref.field].set then {password: "password", totp: "current TOTP code", notes: "note"}[$ref.field]
       else error("not set") end) as $what
     | "the \($what) of Bitwarden \([.folder, .name] | map(values | short) | join("/") | tojson)";
-    .steps | map(if .op == "bw-show" then .from | target
+    .steps | map(if .from then .from | target
       else .values | map_values(if .from then .from | target else "the text \(.literal | tojson), from the session" end) end)
   ' 2>/dev/null
 }
@@ -38,6 +38,10 @@ review_text() {
       ($plan.reason // empty | tojson | wrap("claimed reason: "; "  claimed reason: ")),
       ($plan.steps | to_entries[] | $targets[.key] as $target | $facts[.key] as $facts | .value
         | if .op == "bw-show" then "Shows you \($target)." | wrap(""; "    ")
+          elif .op == "file-write" then
+            ("Writes all of \($target) to \(.path | tojson)"
+              + if $facts.new then ", a new file." else " and replaces the whole file, now \($facts.size) bytes." end | wrap(""; "    ")),
+            (select($facts.new | not) | "What the file holds now is lost for good." | wrap(""; "    "))
           else
             (.values | length - ($facts.replaced | length)) as $added
             | ("Writes \(.path | tojson)" + if $facts.new then ", a new file:" else
@@ -46,8 +50,8 @@ review_text() {
                 | wrap("  "; "      ")),
               (select($facts.replaced != []) | "What the replaced lines hold now is lost for good." | wrap(""; "    "))
           end),
-      (select(any($plan.steps[]; .op == "env-write"))
-        | "The agent learns only path and names, but all that runs as you can read a file." | wrap(""; "    ")),
+      (select(any($plan.steps[]; .path))
+        | "The agent learns only \(if any($plan.steps[]; .values) then "path and names" else "the path" end), but all that runs as you can read a file." | wrap(""; "    ")),
       ($plan.steps | map(select(.op == "bw-show")) | length | if . == 0 then empty elif . == 1 then "The agent does not get it."
         else "These are \(.) secrets, shown one after the other. The agent does not get them." end | wrap(""; "    "))
   '

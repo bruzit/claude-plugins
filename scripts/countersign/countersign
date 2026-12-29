@@ -32,6 +32,8 @@ LIB=${SELF%/*}/lib
 . "$LIB/steps/bw-show.sh"
 # shellcheck source=lib/steps/env-write.sh
 . "$LIB/steps/env-write.sh"
+# shellcheck source=lib/steps/file-write.sh
+. "$LIB/steps/file-write.sh"
 # shellcheck source=lib/serve.sh
 . "$LIB/serve.sh"
 # shellcheck source=lib/plan.sh
