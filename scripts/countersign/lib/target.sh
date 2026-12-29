@@ -1,22 +1,22 @@
 # shellcheck shell=bash
 
 # `unset` also drops an export attribute inherited from the caller.
-unset ENV_PATHS SEEN NEW
-ENV_PATHS=()
+unset ALLOWED SEEN NEW
+ALLOWED=()
 # Per step: the target file as reviewed, in the form of target_read.
-# shellcheck disable=SC2034  # used in steps/
 declare -A SEEN=()
 
-env_config_file() {
+config_file() {
   printf %s "${COUNTERSIGN_CONFIG_DIR:-$HOME/.config/countersign}/config.yaml"
 }
 
-# <where to put the copy>: patterns of the config -> ENV_PATHS, none without a config. Else -> PROBLEM.
-env_config() {
+# <where to put the copy>: "<step type> <pattern>" of the config -> ALLOWED, none without a config.
+# Else -> PROBLEM.
+config_read() {
   local file config
-  ENV_PATHS=()
+  ALLOWED=()
   PROBLEM='the config cannot be read or is larger than 64 KiB'
-  file=$(env_config_file)
+  file=$(config_file)
   [[ -e $file ]] || return 0
   { [[ -f $file ]] && head -c 65537 -- "$file" >"$1" && (($(stat -c %s "$1") <= 65536)); } || return 1
   config=$(yaml_read "$1" 'the config' 2>&1) || {
@@ -24,35 +24,43 @@ env_config() {
     return 1
   }
   PROBLEM=$(printf %s "$config" | jq -r "$CLEAN"'
-    if type != "object" then "must be a mapping"
-    elif keys != ["env-write"] then "must have the key env-write and no other"
-    elif ."env-write" | type != "object" or keys != ["paths"] then "env-write must have the key paths and no other"
-    elif ."env-write".paths | type != "array" or any(.[]; type != "string" or (startswith("/") | not) or test(hidden))
-    then "paths must be a list of absolute paths" else empty end
+    def unknown($known): keys - $known | .[] | "unknown key \(.[:50] | clean), a newer version of countersign may be needed";
+    first(
+      if type != "object" or . == {} then "must be a mapping with env-write or file-write"
+      else
+        unknown(["env-write", "file-write"]),
+        (to_entries[] | "\(.key): " + (.value
+          | if type != "object" then "must be a mapping with paths"
+            else
+              unknown(["paths"]),
+              (select(.paths | type != "array" or any(.[]; type != "string" or (startswith("/") | not) or test(hidden)))
+                | "paths must be a list of absolute paths")
+            end))
+      end)
   ') || return 1
   if [[ $PROBLEM ]]; then
     PROBLEM="the config: $PROBLEM"
     return 1
   fi
-  mapfile -t ENV_PATHS < <(printf %s "$config" | jq -r '."env-write".paths[]')
+  mapfile -t ALLOWED < <(printf %s "$config" | jq -r 'to_entries[] | "\(.key) \(.value.paths[])"')
 }
 
-# As many slashes as the pattern: * does not match one.
+# "<step type> <path>". As many slashes as the pattern: * does not match one.
 path_allowed() {
   local pattern slashes=${1//[^\/]/}
-  for pattern in "${ENV_PATHS[@]}"; do
+  for pattern in "${ALLOWED[@]}"; do
     # shellcheck disable=SC2053  # a pattern
     [[ $1 != $pattern || $slashes != "${pattern//[^\/]/}" ]] || return 0
   done
   return 1
 }
 
-# Only for a subshell. <path>: enters its directory, so that a parent swapped later redirects nothing,
+# Only for a subshell. <step type> <path>: enters its directory, so that a parent swapped later redirects nothing,
 # or prints what forbids the file.
 target_enter() {
-  local dir=${1%/*} name=./${1##*/} up out rc=0
-  if ! path_allowed "$1"; then
-    echo "$(env_config_file) does not allow this path. Only the user changes that file, to allow it: env-write: {paths: [\"$1\"]}"
+  local dir=${2%/*} name=./${2##*/} up out rc=0
+  if ! path_allowed "$1 $2"; then
+    echo "$(config_file) does not allow this path. Only the user changes that file, to allow it: $1: {paths: [\"$2\"]}"
   elif ! { cd -P -- "${dir:-/}" && [[ $PWD == "${dir:-/}" ]]; } 2>/dev/null; then
     echo 'the directory is missing or its path has a symbolic link'
   elif [[ -L $name || (-e $name && ! -f $name) ]]; then
@@ -69,7 +77,7 @@ target_enter() {
       check-ignore -q -- "$name" </dev/null 2>&1) || rc=$?
     # `submit` has no terminal.
     if [[ ${TTY_OUT-} ]]; then
-      say "\$ git check-ignore -q -- $1"
+      say "\$ git check-ignore -q -- $2"
       [[ ! $out ]] || say "  err    $out"
       say "  exit   $rc"
     fi
@@ -104,13 +112,16 @@ target_read() {
   return 1
 } 2>/dev/null
 
-# <path> <target as reviewed>: NEW -> the file, or prints what went wrong. Signals wait until the end.
+# <step type> <path> <target as reviewed>: NEW -> the file, or prints what went wrong. Signals wait until the end.
 target_write() (
   trap '' HUP INT QUIT TERM
   exec 2>/dev/null
-  target_enter "$1" || exit 1
-  name=./${1##*/}
-  if ! tmp=$(mktemp "$name.XXXXXX" 2>&1); then
+  target_enter "$1" "$2" || exit 1
+  name=./${2##*/}
+  # The ending stays last, so that a rule such as *.pem also covers what `kill -9` leaves behind.
+  tmp=$name.XXXXXX
+  [[ $name != ./?*.* ]] || tmp=${name%.*}.XXXXXX.${name##*.}
+  if ! tmp=$(mktemp "$tmp" 2>&1); then
     echo "no file can be created in the directory: $tmp"
     exit 1
   elif [[ $(stat -c %a -- "$tmp") != 600 ]]; then
@@ -118,7 +129,7 @@ target_write() (
   # In a subshell: what a full disk does not take must not stay in a buffer that a later echo writes elsewhere.
   elif ! err=$( (printf %s "$NEW" >"$tmp") 2>&1); then
     echo "the new file cannot be written: ${err##*: }"
-  elif [[ $(target_read "$1") != "$2" ]]; then
+  elif [[ $(target_read "$2") != "$3" ]]; then
     echo 'the target changed after the review'
   elif err=$(mv -fT -- "$tmp" "$name" 2>&1); then
     exit 0
@@ -128,3 +139,50 @@ target_write() (
   rm -f -- "$tmp"
   exit 1
 )
+
+# <number> <step as JSON>: looks at the target of the step -> SEEN, or PROBLEM.
+target_look() {
+  local op path
+  PROBLEM='cannot read the step'
+  { op=$(printf %s "$2" | jq -r .op) && path=$(printf %s "$2" | jq -r .path); } || return 1
+  SEEN[$1]=$(target_enter "$op" "$path" && target_read "$path") || {
+    PROBLEM=${SEEN[$1]}
+    return 1
+  }
+}
+
+# <command> <exit code> <text>
+target_failed() {
+  unset VALUE NEW
+  say "$3"
+  printf '%s\n' "$3" >"$STATE/spool/work/err"
+  step_failed "$1" "$2"
+  return 1
+}
+
+# <form> <reference> <name of the value in messages>: bw_value that says what is odd about the value.
+target_value() {
+  local rc=0
+  bw_value "$1" "$2" || rc=$?
+  if [[ $rc != 0 ]]; then
+    unset VALUE
+    step_failed "$VALUE_COMMAND" "$rc"
+    return 1
+  fi
+  [[ $VALUE ]] || target_failed "$VALUE_COMMAND" 0 "$3: ${VALUE_NOTE:-no readable value}" || return 1
+  # Behind its length.
+  [[ $VALUE_NOTE != *'; '* ]] || say "$3: the value ${VALUE_NOTE#*; }"
+}
+
+# <number> <step as JSON>: NEW -> the target as it was seen in the review.
+target_replace() {
+  local op path problem
+  { op=$(printf %s "$2" | jq -r .op) && path=$(printf %s "$2" | jq -r .path); } || return 1
+  if ! audit writing "$2"; then
+    problem='the audit log cannot be written'
+  elif problem=$(target_write "$op" "$path" "${SEEN[$1]}"); then
+    unset NEW
+    return
+  fi
+  target_failed "$op $path" 1 "$problem"
+}

@@ -122,7 +122,7 @@ step_failed() {
 
 # <plan> <targets>
 plan_apply() {
-  local steps targets n outcome='done'
+  local steps targets n op outcome='done'
   mapfile -t steps < <(printf %s "$1" | jq -c '.steps[]')
   mapfile -t targets < <(printf %s "$2" | jq -r '.[] | if type == "string" then . else "" end')
   APPLYING=1
@@ -133,11 +133,13 @@ plan_apply() {
   fi
   plan_drop
   for n in "${!steps[@]}"; do
-    if [[ ${targets[n]} ]]; then
-      step_show "${steps[n]}" "${targets[n]}"
-    else
-      env_write "$n" "${steps[n]}"
-    fi || {
+    op=$(printf %s "${steps[n]}" | jq -r .op)
+    case $op in
+      bw-show) step_show "${steps[n]}" "${targets[n]}" ;;
+      env-write) env_write "$n" "${steps[n]}" ;;
+      file-write) file_write "$n" "${steps[n]}" ;;
+      *) false ;;
+    esac || {
       outcome=failed
       break
     }
@@ -152,17 +154,22 @@ plan_apply() {
 
 # <plan>: looks at the target files -> SEEN and one line per step in FACTS, or PROBLEM.
 plan_prepare() {
-  local steps n config=
+  local steps n op config=
   SEEN=() FACTS=
   mapfile -t steps < <(printf %s "$1" | jq -c '.steps[]')
   for n in "${!steps[@]}"; do
-    if [[ $(printf %s "${steps[n]}" | jq -r .op) != env-write ]]; then
+    op=$(printf %s "${steps[n]}" | jq -r .op)
+    if [[ $op == bw-show ]]; then
       FACTS+=$'null\n'
       continue
     fi
-    [[ $config ]] || env_config "$STATE/spool/work/config" || return 1
+    [[ $config ]] || config_read "$STATE/spool/work/config" || return 1
     config=1
-    env_prepare "$n" "${steps[n]}" || {
+    case $op in
+      env-write) env_prepare "$n" "${steps[n]}" ;;
+      file-write) file_prepare "$n" "${steps[n]}" ;;
+      *) false ;;
+    esac || {
       PROBLEM="step $((n + 1)): $PROBLEM"
       return 1
     }

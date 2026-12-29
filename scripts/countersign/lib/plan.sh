@@ -10,7 +10,7 @@ yaml_to_json() {
 
 # jq: the steps of a plan as they start in its state file.
 STATE_STEPS='def state_steps: .steps | map({id, op, state: "pending"}
-  + if .op == "env-write" then {path, keys: (.values | keys_unsorted)} else {} end);'
+  + if .path then {path} else {} end + if .values then {keys: (.values | keys_unsorted)} else {} end);'
 
 # <file> <its name in messages>: YAML -> JSON with every scalar as text, except `version: 1`.
 yaml_read() {
@@ -50,7 +50,11 @@ plan_validate() {
     def value:
       if type != "object" or (keys != ["from"] and keys != ["literal"]) then "must have either from or literal"
       elif has("from") then select(.from | reference | not) | from_rule
-      else select(.literal | type != "string") | "literal must be a text" end;
+      else .literal | if type != "string" then "literal must be a text"
+        elif length > 1000 then "literal must have at most 1000 characters" else empty end end;
+    def path_rule:
+      select(.path | matches("\\A(/(?!\\.{1,2}(/|\\z))[^/*?\\[\\]\\\\\"]+)+\\z") | not)
+      | "path must be absolute, without . and .. as a part and without * ? [ ] \" and backslash";
     def step:
       if type != "object" then "must be a mapping"
       elif .op == "bw-show" then
@@ -58,13 +62,16 @@ plan_validate() {
         (select(.from | reference | not) | from_rule)
       elif .op == "env-write" then
         unknown(["id", "op", "path", "values"]),
-        (select(.path | matches("\\A(/(?!\\.{1,2}(/|\\z))[^/*?\\[\\]\\\\\"]+)+\\z") | not)
-          | "path must be absolute, without . and .. as a part and without * ? [ ] \" and backslash"),
+        path_rule,
         if .values | type == "object" and length > 0 then
           .values | to_entries[]
           | (select(.key | test("\\A[A-Za-z_][A-Za-z0-9_]*\\z") | not) | "\(.key[:50]): not a name for a variable"),
             "\(.key[:50]): " + (.value | value)
         else "values must be a mapping of names to from or literal" end
+      elif .op == "file-write" then
+        unknown(["id", "op", "path", "from"]),
+        path_rule,
+        (select(.from | reference | not) | from_rule)
       else "unknown op" end,
       (objects | select(.id | matches("\\A[a-z][a-z0-9_]{0,30}\\z") | not) | "id must match ^[a-z][a-z0-9_]{0,30}$");
     def rules:
@@ -86,7 +93,7 @@ plan_validate() {
 }
 
 submit() {
-  local plan rules sha id paths path reason
+  local plan rules sha id targets target reason
   [[ -f $1 ]] || die 'the plan is not a regular file'
   mkdir -p "$STATE/spool/pending" "$STATE/spool/state"
   chmod 700 "$STATE"
@@ -99,12 +106,12 @@ submit() {
   plan=$(yaml_read "$WORK/plan" 'the plan') || exit 1
   rules=$(printf %s "$plan" | plan_validate) || die 'cannot check the plan'
   [[ ! $rules ]] || die "the plan is not valid:"$'\n'"$rules"
-  mapfile -t paths < <(printf %s "$plan" | jq -r '.steps[].path // empty')
-  if ((${#paths[@]} > 0)); then
-    # shellcheck disable=SC2153  # set by env_config
-    env_config "$WORK/config" || die "$PROBLEM"
-    for path in "${paths[@]}"; do
-      reason=$(target_enter "$path") || die "$path: $reason"
+  mapfile -t targets < <(printf %s "$plan" | jq -r '.steps[] | select(.path) | "\(.op) \(.path)"')
+  if ((${#targets[@]} > 0)); then
+    # shellcheck disable=SC2153  # set by config_read
+    config_read "$WORK/config" || die "$PROBLEM"
+    for target in "${targets[@]}"; do
+      reason=$(target_enter "${target%% *}" "${target#* }") || die "${target#* }: $reason"
     done
   fi
 

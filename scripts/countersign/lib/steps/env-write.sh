@@ -68,64 +68,34 @@ env_merge() {
 
 # <number> <step as JSON>: what the review says about the target -> FACTS, or PROBLEM.
 env_prepare() {
-  local path keys
+  local keys
   local -A QUOTED=()
-  PROBLEM='cannot read the step'
-  path=$(printf %s "$2" | jq -r .path) || return 1
+  target_look "$1" "$2" || return 1
   mapfile -t keys < <(printf %s "$2" | jq -r '.values | keys_unsorted[]')
-  SEEN[$1]=$(target_enter "$path" && target_read "$path") || {
-    PROBLEM=${SEEN[$1]}
-    return 1
-  }
   env_merge "${SEEN[$1]}" "${keys[@]}" || return 1
   FACTS+=$(jq -cn --arg seen "${SEEN[$1]:0:3}" --arg kept "$KEPT" '{new: ($seen == "new"), $kept, replaced: $ARGS.positional}' \
     --args -- "${REPLACED[@]}")$'\n'
 }
 
-# <command> <exit code> <text>
-env_failed() {
-  unset VALUE
-  say "$3"
-  printf '%s\n' "$3" >"$STATE/spool/work/err"
-  step_failed "$1" "$2"
-  return 1
-}
-
 # <number> <step as JSON>: all values first, then the file at once.
 env_write() {
-  local path entries i key rc problem keys=()
+  local path entries i key keys=()
   local -A QUOTED=()
   path=$(printf %s "$2" | jq -r .path) || return 1
   # Three lines each: key, `from` or `literal`, text. The plan check lets no line break in.
   mapfile -t entries < <(printf %s "$2" | jq -r '.values | to_entries[] | .key, (.value | keys[0], .[])')
   for ((i = 0; i < ${#entries[@]}; i += 3)); do
-    key=${entries[i]} rc=0
+    key=${entries[i]}
     if [[ ${entries[i + 1]} == literal ]]; then
       VALUE=${entries[i + 2]}
     else
-      bw_value line "${entries[i + 2]}" || rc=$?
-      if [[ $rc != 0 ]]; then
-        unset VALUE
-        step_failed "$VALUE_COMMAND" "$rc"
-        return 1
-      fi
-      [[ $VALUE ]] || env_failed "$VALUE_COMMAND" 0 "$key: ${VALUE_NOTE:-no readable value}" || return 1
+      target_value line "${entries[i + 2]}" "$key" || return 1
     fi
-    # What is odd about a value, behind its length.
-    [[ ${entries[i + 1]} == literal || $VALUE_NOTE != *'; '* ]] || say "$key: the value ${VALUE_NOTE#*; }"
-    env_quote || env_failed "env-write $path" 1 "$key: Bash and direnv have no common form for this value" || return 1
+    env_quote || target_failed "env-write $path" 1 "$key: Bash and direnv have no common form for this value" || return 1
     QUOTED[$key]=$QUOTE
     keys+=("$key")
   done
   unset VALUE QUOTE
-  if ! env_merge "${SEEN[$1]}" "${keys[@]}"; then
-    problem=$PROBLEM
-  elif ! audit writing "$2"; then
-    problem='the audit log cannot be written'
-  elif problem=$(target_write "$path" "${SEEN[$1]}"); then
-    unset NEW
-    return
-  fi
-  unset NEW
-  env_failed "env-write $path" 1 "$problem"
+  env_merge "${SEEN[$1]}" "${keys[@]}" || target_failed "env-write $path" 1 "$PROBLEM" || return 1
+  target_replace "$1" "$2"
 }
