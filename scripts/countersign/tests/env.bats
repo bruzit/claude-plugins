@@ -597,7 +597,7 @@ EOF
   assert_line 'PASSWORD: the value starts or ends with a space, tab or line break'
   rm "$TARGET"
   echo garbage >"$DIR/.git/HEAD"
-  PATH=$BIN run "$BASH" -c '. "$1/lib/common.sh"; . "$1/lib/steps/env-write.sh"
+  PATH=$BIN run "$BASH" -c '. "$1/lib/common.sh"; . "$1/lib/target.sh"
     exec {TTY_OUT}>>"$COUNTERSIGN_TTY_OUT"
     ENV_PATHS=("$2"); target_enter "$2"' _ "$ROOT" "$TARGET"
   assert_failure 1
