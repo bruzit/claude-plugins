@@ -294,7 +294,7 @@ serve() {
       plan_review "$NEXT" || :
       RECORD=
       # It holds the old values of the target files.
-      # shellcheck disable=SC2034  # used in steps/env-write.sh
+      # shellcheck disable=SC2034  # used in target.sh
       SEEN=()
       part=
       continue

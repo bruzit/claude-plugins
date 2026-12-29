@@ -26,6 +26,8 @@ LIB=${SELF%/*}/lib
 . "$LIB/snapshot.sh"
 # shellcheck source=lib/review.sh
 . "$LIB/review.sh"
+# shellcheck source=lib/target.sh
+. "$LIB/target.sh"
 # shellcheck source=lib/steps/bw-show.sh
 . "$LIB/steps/bw-show.sh"
 # shellcheck source=lib/steps/env-write.sh
