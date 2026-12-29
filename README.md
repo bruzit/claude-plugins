@@ -45,7 +45,8 @@ Maturity: `v0`, best-effort support.
     - control characters in a secret are shown as `?`, and a line below it says so;
     - a written `.env` file holds the values as plain text, and whatever runs as you can read it, a session too;
     - the old value of a replaced key is lost, `countersign` keeps no copy;
-    - after `kill -9` or a power cut during a write a temporary file `<name>.??????` with the values can stay beside the target;
+    - after `kill -9` or a power cut during a write a temporary file `<name>.??????` with the values can stay beside the target; ignore it in Git too, for example with `.env.*`;
+    - a target is replaced, not changed: mode, owner and hard links of the old file are not kept;
     - no idle lock: the vault stays open until `serve` ends;
     - Ctrl-C and closing the terminal wait for a running `bw` command, at most about a minute, then lock;
     - after `kill -9` or a power cut no lock runs, and the list without values stays on disk, no longer shown, until the next `serve`; the session key is gone with the process;
@@ -86,7 +87,7 @@ BITWARDENCLI_APPDATA_DIR=~/.local/state/countersign/bw bw config server https://
 To let sessions propose `.env` files, name the allowed paths in `~/.config/countersign/config.yaml`; without it every such plan is refused:
 
 ```yaml
-env-write: {paths: ["/home/alice/Projects/*/.env*"]}
+env-write: {paths: ["/home/alice/Projects/*/.env.*"]}
 ```
 
 `*`, `?` and `[…]` do not match a slash.
@@ -153,7 +154,7 @@ Apply? [y/N/r(eject with comment)]
 - An existing file must have only comments, empty lines and `KEY=value` or `export KEY=value`, each on one line, and none of the keys to write twice. The line of a replaced key is written anew, without a comment behind the value; other lines stay byte for byte.
 - A value is quoted only when needed and so that Bash (`source`) and `dotenv` of [direnv](https://direnv.net) read the same. The step fails for a value with a line break or another control character, and for one that has `'` together with `$`, `\n` or `\r`.
 
-`title` has up to 120 characters, the optional `reason` up to 200; a step `id` starts with a lower-case letter and has up to 31 of `a-z`, `0-9` and `_`. Refused: unknown and duplicate keys, anchors, aliases, tags, several documents, control and invisible characters, files over 64 KiB.
+`title` has up to 120 characters, the optional `reason` up to 200; a step `id` starts with a lower-case letter and has up to 31 of `a-z`, `0-9` and `_`. Refused: unknown and duplicate keys, anchors, aliases, tags, several documents, control and invisible characters, plan files over 64 KiB. A `.env` file to change may have 16 KiB.
 
 ## Support
 
