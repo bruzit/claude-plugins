@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.14.0](https://github.com/bruzit/claude-plugins/compare/v0.13.0...v0.14.0) (2026-12-29)
+
+### Features
+
+* **countersign:** write env files from bitwarden ([c2fa17a](https://github.com/bruzit/claude-plugins/commit/c2fa17aa6b61ecf020a71f3b42b1341910539f28))
+
 ## [0.13.0](https://github.com/bruzit/claude-plugins/compare/v0.12.0...v0.13.0) (2026-12-29)
 
 ### Features
