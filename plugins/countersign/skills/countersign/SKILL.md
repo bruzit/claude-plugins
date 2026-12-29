@@ -75,6 +75,6 @@ steps:
 - Never read the `.env` file, neither before nor after. Take the key names from a template such as `.env.example`, from the code or from the user.
 - `from` is a reference as above; `literal` is a text that is no secret, for example a username or an ID. Quote literals.
 - `path` is absolute, without symbolic links. In a Git repository the file must be ignored and not tracked.
-- Lines of the named keys are replaced, a comment behind the value included, and the old values are lost: say so. New keys are added at the end, all other lines stay. A step writes all its keys or none.
+- Lines of the named keys are replaced, a comment behind the value included, and the old values are lost: say so. New keys are added at the end, all other lines stay. A new file holds only the keys of the plan: name every key of the template, also those that are no secret. A step writes all its keys or none.
 - `submit` says that the config does not allow the path: give the user the line it prints and let them change the config. Never write `~/.config/countersign` yourself.
 - On `failed` steps before the failed one stay done; the file of the failed step is as it was. "no common form" or "line break": such a value cannot be in a `.env` file, tell the user.

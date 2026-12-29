@@ -512,7 +512,41 @@ KEY=CANARY\\\nPASSWORD=x\n|line 1 of the target is neither
 A=1 PASSWORD=CANARY\n|line 1 of the target is neither
 A=$(cat <<X\nPASSWORD=CANARY\nX\n)\n|line 1 of the target is neither
 PASSWORD = CANARY\n|line 1 of the target is neither
+A=(a\nPASSWORD=CANARY)\n|line 1 of the target is neither
+A=`true\nPASSWORD=CANARY`\n|line 1 of the target is neither
+A=${X:-\nPASSWORD=CANARY}\n|line 1 of the target is neither
+A=$'a\\'\nPASSWORD=CANARY'\n|line 1 of the target is neither
+A="$(echo "\nPASSWORD=CANARY")"\n|line 1 of the target is neither
+A="${X:-"\nPASSWORD=CANARY"}"\n|line 1 of the target is neither
+A=1<<X\nPASSWORD=CANARY\nX\n|line 1 of the target is neither
 CANARY\n|line 1 of the target is neither
+EOF
+}
+
+@test "every written line can be read again, usual expansions too" {
+  # shellcheck source=/dev/null
+  . "$ROOT/lib/steps/env-write.sh"
+  local line
+  while IFS= read -r VALUE; do
+    env_quote || fail "no form: $VALUE"
+    env_merge "old:A=$QUOTE"$'\n'x B || fail "$QUOTE: $PROBLEM"
+  done <<'EOF'
+pa$
+a`b
+it's `x`
+${X
+$(x
+a"b
+a|b
+EOF
+  while IFS= read -r line; do
+    env_merge "old:$line"$'\n'x B || fail "$line: $PROBLEM"
+  done <<'EOF'
+A=${HOME}/x
+A="$(pwd)/x"
+A="US$'s"
+A=1 # $'5'
+A={"a":1}
 EOF
 }
 
@@ -525,11 +559,11 @@ EOF
   printf 'A=CANARY\0\n' >"$TARGET"
   submit_env "PASSWORD: $PASSWORD"
   assert_not_ready 'step 1: the target holds a NUL byte'
-  head -c 65537 /dev/zero | tr '\0' '#' >"$TARGET"
+  head -c 16385 /dev/zero | tr '\0' '#' >"$TARGET"
   submit_env "PASSWORD: $PASSWORD"
-  assert_not_ready 'step 1: the target is larger than 64 KiB'
+  assert_not_ready 'step 1: the target is larger than 16 KiB'
   run stat -c %s "$TARGET"
-  assert_output 65537
+  assert_output 16385
   run tty_out
   refute_output --partial 'Apply?'
   assert_no_canary
@@ -586,13 +620,17 @@ EOF
 
 @test "full disk leaves the old file and no value elsewhere" {
   project
-  { echo '# CANARY'; printf '#%.0s' {1..60000}; echo; } >"$TARGET"
+  { echo '# CANARY'; printf '#%.0s' {1..16000}; echo; } >"$TARGET"
   cp "$TARGET" "$BATS_TEST_TMPDIR/before"
-  # A limit on the size of a file stands in for the full disk.
+  submit_env "PASSWORD: $PASSWORD"
+  # A limit on the size of a file stands in for the full disk; only the target is to reach it.
   trap '' XFSZ
-  ulimit -S -f 40
-  run_env failed "PASSWORD: $PASSWORD"
-  ulimit -S -f unlimited
+  start_unlocked
+  wait_for_tty 'Apply?'
+  : >"$FAKE_LOG"
+  /usr/bin/prlimit --pid "$SERVE" --fsize=15000
+  tty_feed y
+  wait_for_state failed
   assert_error 'the new file cannot be written: File too large'
   run cmp "$BATS_TEST_TMPDIR/before" "$TARGET"
   assert_success

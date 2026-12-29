@@ -36,16 +36,12 @@ env_config() {
   mapfile -t ENV_PATHS < <(printf %s "$config" | jq -r '."env-write".paths[]')
 }
 
-# Part by part, so that * does not match a slash.
+# As many slashes as the pattern: * does not match one.
 path_allowed() {
-  local path pattern
+  local pattern slashes=${1//[^\/]/}
   for pattern in "${ENV_PATHS[@]}"; do
-    path=$1
     # shellcheck disable=SC2053  # a pattern
-    while [[ $path && $pattern && ${path##*/} == ${pattern##*/} ]]; do
-      path=${path%/*} pattern=${pattern%/*}
-    done
-    [[ $path$pattern ]] || return 0
+    [[ $1 != $pattern || $slashes != "${pattern//[^\/]/}" ]] || return 0
   done
   return 1
 }
@@ -93,10 +89,10 @@ target_read() {
     printf new:x
     return
   }
-  if ! content=$(timeout 5 head -c 65537 -- "$name" && printf x); then
+  if ! content=$(timeout 5 head -c 16385 -- "$name" && printf x); then
     echo 'the target cannot be read'
-  elif ((${#content} > 65537)); then
-    echo 'the target is larger than 64 KiB'
+  elif ((${#content} > 16385)); then
+    echo 'the target is larger than 16 KiB'
   # Bash drops NUL bytes.
   elif [[ $((${#content} - 1)) != "$(stat -c %s -- "$name")" ]]; then
     echo 'the target holds a NUL byte or is being changed'
@@ -151,11 +147,16 @@ env_quote() {
   fi
 }
 
+# Expansions can go on in the next line although the quotes look closed: with -n Bash parses and runs nothing.
+line_complete() {
+  [[ $1 != *[\$\`]* ]] || printf '%s\n' "$1" | BASH_ENV='' "$BASH" -n 2>/dev/null
+}
+
 # <target as reviewed> <key…>: with the lines of these keys, whose values are in QUOTED -> NEW, REPLACED, KEPT.
 # Else -> PROBLEM. A line that is not understood could be the middle of a value, so it is refused.
 env_merge() {
   local LC_ALL=C rest=${1#????} line end key number=0
-  local assignment='^([[:blank:]]*(export[[:blank:]]+)?)([A-Za-z_][A-Za-z0-9_.]*)=([^[:space:]'\''"\\]|\\.|'\''[^'\'']*'\''|"([^"\\]|\\.)*")*([[:space:]]+(#.*)?)?$'
+  local assignment='^([[:blank:]]*(export[[:blank:]]+)?)([A-Za-z_][A-Za-z0-9_.]*)=([^[:space:]'\''"\\|&;()<>]|\\.|'\''[^'\'']*'\''|"([^"\\]|\\.)*")*([[:space:]]+(#.*)?)?$'
   local -A todo=()
   NEW='' REPLACED=() KEPT=0
   rest=${rest%x}
@@ -165,7 +166,7 @@ env_merge() {
     [[ $line == "$rest" ]] || end=$'\n'
     rest=${rest:${#line}+${#end}}
     number=$((number + 1))
-    if [[ $line =~ $assignment ]]; then
+    if [[ $line =~ $assignment ]] && line_complete "$line"; then
       key=${BASH_REMATCH[3]}
       if [[ ${todo[$key]-} == 1 ]]; then
         todo[$key]='done'
