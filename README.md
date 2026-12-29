@@ -28,13 +28,14 @@ Maturity: `v0`, best-effort support.
   - names what is lost in every row that removes something; if it exists nowhere else, that row needs its own yes;
   - checks again afterwards, then says "Safe to close" or what is still open, and prints the command that ends the session; it does not end it itself.
 - Method and limits: [`SKILL.md`](plugins/session/skills/close/SKILL.md). Only the text of the skill holds it to these rules, nothing enforces them.
-- Script [`countersign`](scripts/countersign), not a plugin: work with Bitwarden secrets that a session may prepare but never see. This version unlocks the vault, lists its structure, and shows you a secret a session asked for, after your approval:
+- Script [`countersign`](scripts/countersign), not a plugin: work with Bitwarden secrets that a session may prepare but never see. This version unlocks the vault, lists its structure, and, after your approval, shows you a secret a session asked for or writes it to a `.env` file:
   - `countersign serve` runs in your own terminal, unlocks Bitwarden there and keeps the session key in its memory; `q`, end of input, Ctrl-C or closing the terminal locks the vault;
   - `countersign bw ls [<folder>]`, `bw find <text>` and `bw show <ref>` work in a session while `serve` runs. They print folders, names, usernames, URLs without login and query, field names, text and boolean fields; of a password, TOTP, note, hidden or other field only whether it is set; of a card, identity or SSH key only name and folder;
   - `countersign submit <file>` checks a plan, stores it in `~/.local/state/countersign/spool` and prints its ID; `countersign status [<id> [--wait [<seconds>]]]` prints its state as JSON, without an ID the plans of the last 7 days. `--wait` waits 540 seconds by default, `0` until the decision. Exit codes with an ID: 0 done, 1 unknown, 10 open, 11 failed, 12 closed; a plan still pending after 24 hours counts as closed;
   - `serve` offers each waiting plan for review, the oldest first. It reads Bitwarden again, says in its own words what the plan does and asks `Apply?`: `y` runs it, `r` rejects it with a comment for the session, anything else leaves it waiting, and `l` shows waiting plans again. Title, reason and origin are marked as claimed by the session. What you typed before the question is thrown away;
   - a secret appears on the alternate screen of the terminal until you press a key. The session learns only that the plan is done; of a failed step it gets the command, exit code and masked error text;
-  - `audit.jsonl` in `~/.local/state/countersign` and the system journal (`logger -t countersign`) record every start, decision, shown secret and lock, with plan ID, hash and reference, never a value, title, reason or comment;
+  - a `.env` file is written only where your config allows it, and not when Git tracks it or does not ignore it. The review names the file, each key with its source or text, and how many lines are replaced, added and kept. All values are read before the file is touched, and it is replaced at once, with mode `0600`; when anything fails or the file changed after the review, it stays as it was. The session learns path, key names and result;
+  - `audit.jsonl` in `~/.local/state/countersign` and the system journal (`logger -t countersign`) record every start, decision, shown or written secret and lock, with plan ID, hash, reference and path, never a value, literal, title, reason or comment;
   - it shows every `bw` command it runs, with its errors and exit code; secret output and the session key are masked;
   - limits:
     - it protects against a careless agent, not against a hostile process of the same user;
@@ -42,6 +43,9 @@ Maturity: `v0`, best-effort support.
     - a shown secret stays visible until you press a key, also to whoever sees your shared screen; a terminal or multiplexer without an alternate screen keeps it in its scrollback;
     - of a secret longer than the window you see only the end: enlarge the window before you approve;
     - control characters in a secret are shown as `?`, and a line below it says so;
+    - a written `.env` file holds the values as plain text, and whatever runs as you can read it, a session too;
+    - the old value of a replaced key is lost, `countersign` keeps no copy;
+    - after `kill -9` or a power cut during a write a temporary file `<name>.??????` with the values can stay beside the target;
     - no idle lock: the vault stays open until `serve` ends;
     - Ctrl-C and closing the terminal wait for a running `bw` command, at most about a minute, then lock;
     - after `kill -9` or a power cut no lock runs, and the list without values stays on disk, no longer shown, until the next `serve`; the session key is gone with the process;
@@ -52,7 +56,7 @@ Maturity: `v0`, best-effort support.
 
 - [Claude Code](https://code.claude.com/docs) with plugin support.
 - Optional: web search, to find comparables. The skill opens only sites that allow it and asks you to paste prices from the others; without web search the skill uses the prices you give and its default curves.
-- `countersign`: Linux, Bash 5.1 or newer, [Bitwarden CLI](https://bitwarden.com/help/cli/) (`bw`), `jq`, [`yq` 4 by Mike Farah](https://github.com/mikefarah/yq) (not the `yq` package of Ubuntu), `flock`, `setsid` and `logger` (util-linux), `find`, coreutils.
+- `countersign`: Linux, Bash 5.1 or newer, [Bitwarden CLI](https://bitwarden.com/help/cli/) (`bw`), `jq`, [`yq` 4 by Mike Farah](https://github.com/mikefarah/yq) (not the `yq` package of Ubuntu), `flock`, `setsid` and `logger` (util-linux), `find`, coreutils; `git` for `.env` files in a repository.
 
 ## Installation and Setup
 
@@ -79,6 +83,14 @@ It has its own Bitwarden login, apart from yours, in `~/.local/state/countersign
 BITWARDENCLI_APPDATA_DIR=~/.local/state/countersign/bw bw config server https://vault.bitwarden.eu
 ```
 
+To let sessions propose `.env` files, name the allowed paths in `~/.config/countersign/config.yaml`; without it every such plan is refused:
+
+```yaml
+env-write: {paths: ["/home/alice/Projects/*/.env*"]}
+```
+
+`*`, `?` and `[…]` do not match a slash.
+
 ## Usage
 
 Ask in plain words, for example "what is my 3-year-old ThinkPad worth", "was 4 290 CZK a fair price for this NAS", "my laptop was dropped, the repair costs 12 000 CZK, how much damage". Or call the skill: `/finance:price-estimate sell <item>`.
@@ -100,9 +112,9 @@ The agent does not get it.
 Apply? [y/N/r(eject with comment)]
 ```
 
-A plan is closed without a question when its entry or field is gone (`stale`), Bitwarden cannot be read (`not-ready`), it was changed after `submit` (`invalid`) or is over 24 hours old (`expired`); one that was running when `serve` ended is closed as `interrupted`. At its start `serve` deletes plans and their states older than 7 days.
+A plan is closed without a question when its entry or field is gone (`stale`), Bitwarden cannot be read or a target file cannot be written (`not-ready`), it was changed after `submit` (`invalid`) or is over 24 hours old (`expired`); one that was running when `serve` ended is closed as `interrupted`. At its start `serve` deletes plans and their states older than 7 days.
 
-A plan has 1 to 50 steps; the only step type so far, `bw-show`, names one `password`, `totp` (the current code, not the seed; Bitwarden may ask for a premium account), `notes` or `field:<name>` of an entry:
+A plan has 1 to 50 steps. The step type `bw-show` names one `password`, `totp` (the current code, not the seed; Bitwarden may ask for a premium account), `notes` or `field:<name>` of an entry:
 
 ```yaml
 version: 1
@@ -113,6 +125,33 @@ steps:
     op: bw-show
     from: bw:00000000-0000-4000-8000-000000000001#password
 ```
+
+The step type `env-write` sets keys of a `.env` file, `from` a reference or as a `literal` text of the session:
+
+```yaml
+version: 1
+title: Fill .env.plan of example
+steps:
+  - id: plan
+    op: env-write
+    path: /home/alice/Projects/example/.env.plan
+    values:
+      AWS_ACCESS_KEY_ID: {literal: "access-key-id"}
+      AWS_SECRET_ACCESS_KEY: {from: "bw:00000000-0000-4000-8000-000000000001#password"}
+```
+
+```text
+Writes "/home/alice/Projects/example/.env.plan": lines replaced 1, added 1, kept 4
+  AWS_ACCESS_KEY_ID: the text "access-key-id", from the session
+  AWS_SECRET_ACCESS_KEY (replaced): the password of Bitwarden "Infra/NAS admin"
+What the replaced lines hold now is lost for good.
+The agent learns only path and names, but all that runs as you can read a file.
+Apply? [y/N/r(eject with comment)]
+```
+
+- `path` is absolute and has no symbolic link; it names a new or a regular file.
+- An existing file must have only comments, empty lines and `KEY=value` or `export KEY=value`, each on one line, and none of the keys to write twice. The line of a replaced key is written anew, without a comment behind the value; other lines stay byte for byte.
+- A value is quoted only when needed and so that Bash (`source`) and `dotenv` of [direnv](https://direnv.net) read the same. The step fails for a value with a line break or another control character, and for one that has `'` together with `$`, `\n` or `\r`.
 
 `title` has up to 120 characters, the optional `reason` up to 200; a step `id` starts with a lower-case letter and has up to 31 of `a-z`, `0-9` and `_`. Refused: unknown and duplicate keys, anchors, aliases, tags, several documents, control and invisible characters, files over 64 KiB.
 
@@ -134,7 +173,7 @@ Run a plugin's evals: `claude plugin eval plugins/finance --judge-model sonnet`;
 
 Run the unit tests of the skill scripts: `python3 -m unittest discover -s plugins/finance/tests`.
 
-Run the tests of `countersign`: `bats scripts/countersign/tests`, with `bats`, `bats-assert`, `bats-support`, `jq` and `yq`. They use a fake `bw`, never the real one.
+Run the tests of `countersign`: `bats scripts/countersign/tests`, with `bats`, `bats-assert`, `bats-support`, `git`, `jq` and `yq`; two more run when `direnv` and `python3` are there. They use a fake `bw`, never the real one.
 
 ## Integration and Deployment
 

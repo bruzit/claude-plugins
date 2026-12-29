@@ -120,10 +120,11 @@ step_failed() {
     --arg command "$1" --arg rc "$2" --rawfile err "$STATE/spool/work/err" || :
 }
 
-# <plan> <target…>
+# <plan> <targets>
 plan_apply() {
-  local steps n outcome='done'
+  local steps targets n outcome='done'
   mapfile -t steps < <(printf %s "$1" | jq -c '.steps[]')
+  mapfile -t targets < <(printf %s "$2" | jq -r '.[] | if type == "string" then . else "" end')
   APPLYING=1
   if ! { audit approved && record '.state = "applying"'; }; then
     APPLYING=
@@ -132,7 +133,11 @@ plan_apply() {
   fi
   plan_drop
   for n in "${!steps[@]}"; do
-    step_show "${steps[n]}" "${*:n+2:1}" || {
+    if [[ ${targets[n]} ]]; then
+      step_show "${steps[n]}" "${targets[n]}"
+    else
+      env_write "$n" "${steps[n]}"
+    fi || {
       outcome=failed
       break
     }
@@ -143,6 +148,25 @@ plan_apply() {
   APPLYING=
   if [[ $outcome == failed ]]; then audit failed "${steps[n]}" failed; else audit 'done'; fi || :
   say "Plan $(record_get .id) $outcome."
+}
+
+# <plan>: looks at the target files -> SEEN and one line per step in FACTS, or PROBLEM.
+plan_prepare() {
+  local steps n config=
+  SEEN=() FACTS=
+  mapfile -t steps < <(printf %s "$1" | jq -c '.steps[]')
+  for n in "${!steps[@]}"; do
+    if [[ $(printf %s "${steps[n]}" | jq -r .op) != env-write ]]; then
+      FACTS+=$'null\n'
+      continue
+    fi
+    [[ $config ]] || env_config "$STATE/spool/work/config" || return 1
+    config=1
+    env_prepare "$n" "${steps[n]}" || {
+      PROBLEM="step $((n + 1)): $PROBLEM"
+      return 1
+    }
+  done
 }
 
 # The oldest waiting plan not handled yet -> NEXT
@@ -180,9 +204,9 @@ plan_review() {
   esac
   # From here on only the copy counts, and it is parsed only once.
   if ! { take "$STATE/spool/pending/$1.yaml" "$file" && sha=$(sha256sum <"$file") &&
-    [[ ${sha%% *} == "$(record_get .sha256)" ]] && plan=$(plan_json "$file" 2>/dev/null) &&
+    [[ ${sha%% *} == "$(record_get .sha256)" ]] && plan=$(yaml_read "$file" 'the plan' 2>/dev/null) &&
     rules=$(printf %s "$plan" | plan_validate) && [[ ! $rules ]] &&
-    RECORD=$(printf '%s\n' "$RECORD" "$plan" | jq -c '.steps = [input.steps[] | {id, op, state: "pending"}]'); }; then
+    RECORD=$(printf '%s\n' "$RECORD" "$plan" | jq -c "$STATE_STEPS"'.steps = (input | state_steps)'); }; then
     plan_close invalid
     return
   fi
@@ -196,11 +220,15 @@ plan_review() {
     plan_close stale
     return
   fi
-  mapfile -t targets < <(printf '%s\n' "$targets")
+  if ! plan_prepare "$plan"; then
+    say "$PROBLEM"
+    plan_close not-ready "$PROBLEM"
+    return
+  fi
   columns=$(stty size <&"$TTY_IN" 2>/dev/null) || :
   columns=${columns#* }
   ((${columns:-0} >= 20)) || columns=80
-  { text=$(review_text "$plan" "$columns" "${targets[@]}") && audit opened; } || return
+  { text=$(review_text "$plan" "$columns" "$targets") && audit opened; } || return
   say "$text"
   drain
   tty_print 'Apply? [y/N/r(eject with comment)] \a'
@@ -211,7 +239,7 @@ plan_review() {
   case $answer in
     y)
       if [[ $(printf %s "$RECORD" | state_read | jq -r .state) == pending ]]; then
-        plan_apply "$plan" "${targets[@]}"
+        plan_apply "$plan" "$targets"
       else
         plan_close expired
       fi
@@ -265,6 +293,9 @@ serve() {
       # In a condition `set -e` is off: no plan can end `serve`.
       plan_review "$NEXT" || :
       RECORD=
+      # It holds the old values of the target files.
+      # shellcheck disable=SC2034  # used in steps/env-write.sh
+      SEEN=()
       part=
       continue
     fi

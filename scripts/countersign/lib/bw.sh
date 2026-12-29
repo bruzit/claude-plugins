@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 
 # `unset` also drops an export attribute inherited from the caller.
-unset SESSION VALUE
+unset SESSION VALUE VALUE_NOTE VALUE_COMMAND
 SESSION=
 LOCK_DUE=
 
@@ -66,14 +66,18 @@ bw_lock() {
   bw_run lock >/dev/null
 }
 
-# item|totp <id> <field of a reference>: one secret -> VALUE, and what to say about it -> VALUE_NOTE.
+# display|line <reference>: one secret -> VALUE, and what to say about it -> VALUE_NOTE.
+# For `display` control characters become ?, for `line` the value is exact and has none, or VALUE is empty.
 # Fails with the exit code of `bw`, or with an empty VALUE.
 bw_value() {
-  local rc=0
+  local ref=${2#bw:} what=item rc=0
+  [[ $ref != *#totp ]] || what=totp
+  # shellcheck disable=SC2034  # used in steps/
+  VALUE_COMMAND="bw get $what ${ref%%#*}"
   # Signals ignored, as in snapshot_build. The x keeps line breaks at the end.
   VALUE=$(
     trap '' HUP INT QUIT TERM
-    bw_run get "$1" "$2" | jq -Rsj --arg field "$3" '
+    bw_run get "$what" "${ref%%#*}" | jq -Rsj --arg form "$1" --arg field "${ref#*#}" '
       (if $field == "totp" then rtrimstr("\n")
       else
         fromjson
@@ -82,18 +86,21 @@ bw_value() {
           else first(.fields[] | select(.name == $field[6:]) | .value | select(. != null and . != "")) end
       end | strings | select(. != "")) as $value
       | "(?![\\n\\t])\\p{Cc}" as $control
-      | ([$value | "\(length) characters" + (split("\n") | if length > 1 then " in \(length) lines" else "" end),
-          (select(test("\\A\\s|\\s\\z")) | "starts or ends with a space, tab or line break"),
-          (select(test($control)) | "control characters are shown as ?"),
-          (select(test("[\\p{Cf}\\p{Zl}\\p{Zp}]")) | "contains invisible characters")] | join("; ")),
-        "\n", ($value | gsub($control; "?"))
+      | if $form == "line" and ($value | test("\\p{Cc}")) then "the value has a line break or another control character\n"
+        else
+          ([$value | "\(length) characters" + (split("\n") | if length > 1 then " in \(length) lines" else "" end),
+            (select(test("\\A\\s|\\s\\z")) | "starts or ends with a space, tab or line break"),
+            (select(test($control)) | "control characters are shown as ?"),
+            (select(test("[\\p{Cf}\\p{Zl}\\p{Zp}]")) | "contains invisible characters")] | join("; ")),
+          "\n", ($value | if $form == "line" then . else gsub($control; "?") end)
+        end
     ' 2>/dev/null
     rc=${PIPESTATUS[0]}
     printf x
     exit "$rc"
   ) || rc=$?
   VALUE=${VALUE%x}
-  # shellcheck disable=SC2034  # used in steps/bw-show.sh
+  # shellcheck disable=SC2034  # used in steps/
   VALUE_NOTE=${VALUE%%$'\n'*}
   VALUE=${VALUE#*$'\n'}
   return "$rc"

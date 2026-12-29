@@ -12,7 +12,7 @@ ulimit -c 0
 # A core handler behind a pipe ignores the limit.
 echo 0 2>/dev/null >/proc/self/coredump_filter || :
 # shellcheck disable=SC2086  # names only
-unset ${!BW_@} ${!BITWARDENCLI_@}
+unset ${!BW_@} ${!BITWARDENCLI_@} ${!GIT_@}
 
 SELF=$(readlink -f "${BASH_SOURCE[0]}")
 LIB=${SELF%/*}/lib
@@ -28,6 +28,8 @@ LIB=${SELF%/*}/lib
 . "$LIB/review.sh"
 # shellcheck source=lib/steps/bw-show.sh
 . "$LIB/steps/bw-show.sh"
+# shellcheck source=lib/steps/env-write.sh
+. "$LIB/steps/env-write.sh"
 # shellcheck source=lib/serve.sh
 . "$LIB/serve.sh"
 # shellcheck source=lib/plan.sh

@@ -241,7 +241,7 @@ EOF
 @test "harness catches a planted canary" {
   local file text
   assert_no_canary
-  for file in "$COUNTERSIGN_STATE_DIR/x" "$TMPDIR/x" "$FAKE_LOG" "$FAKE_JOURNAL" "$OUT" "$COUNTERSIGN_TTY_OUT"; do
+  for file in "$COUNTERSIGN_STATE_DIR/x" "$HOME/x" "$TMPDIR/x" "$FAKE_LOG" "$FAKE_JOURNAL" "$OUT" "$COUNTERSIGN_TTY_OUT"; do
     for text in CANARY-1 "$(printf CANARY-1 | base64)" "$(printf xCANARY-1 | base64)" "$(printf xxCANARY-1 | base64)"; do
       printf '%s\n' "$text" >"$file"
       run assert_no_canary

@@ -10,11 +10,9 @@ value_hide() {
 
 # <step as JSON> <target>
 step_show() {
-  local ref id field what=item rc=0
-  ref=$(printf %s "$1" | jq -r '.from[3:]') || return 1
-  id=${ref%%#*} field=${ref#*#}
-  [[ $field != totp ]] || what=totp
-  bw_value "$what" "$id" "$field" || rc=$?
+  local ref rc=0
+  ref=$(printf %s "$1" | jq -r .from) || return 1
+  bw_value display "$ref" || rc=$?
   if [[ $rc == 0 && ! $VALUE ]]; then
     echo 'no readable value' >"$STATE/spool/work/err"
   elif [[ $rc == 0 ]] && ! audit revealed "$1" 'done'; then
@@ -29,6 +27,6 @@ step_show() {
     return
   fi
   value_hide
-  step_failed "bw get $what $id" "$rc"
+  step_failed "$VALUE_COMMAND" "$rc"
   return 1
 }
