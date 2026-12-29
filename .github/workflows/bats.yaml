@@ -38,7 +38,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Install BATS
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends bats bats-assert bats-support jq
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends bats bats-assert bats-support direnv jq
       - name: Run BATS
         run: bats scripts/countersign/tests
 
