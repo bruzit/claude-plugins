@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.13.0](https://github.com/bruzit/claude-plugins/compare/v0.12.0...v0.13.0) (2026-12-29)
+
+### Features
+
+* **countersign:** show a secret in the terminal after approval ([360b985](https://github.com/bruzit/claude-plugins/commit/360b985b05a363028e64f57e1dfb863ad8fa8742))
+
 ## [0.12.0](https://github.com/bruzit/claude-plugins/compare/v0.11.0...v0.12.0) (2026-12-28)
 
 ### Features
