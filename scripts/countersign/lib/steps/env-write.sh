@@ -53,7 +53,7 @@ path_allowed() {
 # Only for a subshell. <path>: enters its directory, so that a parent swapped later redirects nothing,
 # or prints what forbids the file.
 target_enter() {
-  local dir=${1%/*} name=./${1##*/} up rc=0
+  local dir=${1%/*} name=./${1##*/} up out rc=0
   if ! path_allowed "$1"; then
     echo "$(env_config_file) does not allow this path. Only the user changes that file, to allow it: env-write: {paths: [\"$1\"]}"
   elif ! { cd -P -- "${dir:-/}" && [[ $PWD == "${dir:-/}" ]]; } 2>/dev/null; then
@@ -68,12 +68,18 @@ target_enter() {
     done
     # The configuration of the repository can name commands: fsmonitor, or a transport to fetch missing objects.
     # A tracked file counts as not ignored.
-    GIT_NO_LAZY_FETCH=1 GIT_ALLOW_PROTOCOL=none timeout 10 git --no-pager -c core.fsmonitor=false -c core.hooksPath=/dev/null \
-      check-ignore -q -- "$name" </dev/null >/dev/null 2>&1 || rc=$?
+    out=$(GIT_NO_LAZY_FETCH=1 GIT_ALLOW_PROTOCOL=none timeout 10 git --no-pager -c core.fsmonitor=false -c core.hooksPath=/dev/null \
+      check-ignore -q -- "$name" </dev/null 2>&1) || rc=$?
+    # `submit` has no terminal.
+    if [[ ${TTY_OUT-} ]]; then
+      say "\$ git check-ignore -q -- $1"
+      [[ ! $out ]] || say "  err    $out"
+      say "  exit   $rc"
+    fi
     case $rc in
       0) return 0 ;;
       1) echo 'Git tracks the target or does not ignore it' ;;
-      *) echo 'Git cannot tell whether it ignores the target' ;;
+      *) echo "Git cannot tell whether it ignores the target: ${out:-exit $rc}" ;;
     esac
   fi
   return 1
@@ -107,20 +113,20 @@ target_write() (
   exec 2>/dev/null
   target_enter "$1" || exit 1
   name=./${1##*/}
-  if ! tmp=$(mktemp "$name.XXXXXX"); then
-    echo 'no file can be created in the directory'
+  if ! tmp=$(mktemp "$name.XXXXXX" 2>&1); then
+    echo "no file can be created in the directory: $tmp"
     exit 1
   elif [[ $(stat -c %a -- "$tmp") != 600 ]]; then
     echo 'the file system of the target does not keep permissions'
   # In a subshell: what a full disk does not take must not stay in a buffer that a later echo writes elsewhere.
-  elif ! (printf %s "$NEW" >"$tmp"); then
-    echo 'the new file cannot be written'
+  elif ! err=$( (printf %s "$NEW" >"$tmp") 2>&1); then
+    echo "the new file cannot be written: ${err##*: }"
   elif [[ $(target_read "$1") != "$2" ]]; then
     echo 'the target changed after the review'
-  elif mv -fT -- "$tmp" "$name"; then
+  elif err=$(mv -fT -- "$tmp" "$name" 2>&1); then
     exit 0
   else
-    echo 'the target cannot be replaced'
+    echo "the target cannot be replaced: $err"
   fi
   rm -f -- "$tmp"
   exit 1
@@ -229,6 +235,8 @@ env_write() {
       fi
       [[ $VALUE ]] || env_failed "$VALUE_COMMAND" 0 "$key: ${VALUE_NOTE:-no readable value}" || return 1
     fi
+    # What is odd about a value, behind its length.
+    [[ ${entries[i + 1]} == literal || $VALUE_NOTE != *'; '* ]] || say "$key: the value ${VALUE_NOTE#*; }"
     env_quote || env_failed "env-write $path" 1 "$key: Bash and direnv have no common form for this value" || return 1
     QUOTED[$key]=$QUOTE
     keys+=("$key")

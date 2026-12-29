@@ -36,7 +36,7 @@ Maturity: `v0`, best-effort support.
   - a secret appears on the alternate screen of the terminal until you press a key. The session learns only that the plan is done; of a failed step it gets the command, exit code and masked error text;
   - a `.env` file is written only where your config allows it, and not when Git tracks it or does not ignore it. The review names the file, each key with its source or text, and how many lines are replaced, added and kept. All values are read before the file is touched, and it is replaced at once, with mode `0600`; when anything fails or the file changed after the review, it stays as it was. The session learns path, key names and result;
   - `audit.jsonl` in `~/.local/state/countersign` and the system journal (`logger -t countersign`) record every start, decision, shown or written secret and lock, with plan ID, hash, reference and path, never a value, literal, title, reason or comment;
-  - it shows every `bw` command it runs, with its errors and exit code; secret output and the session key are masked;
+  - it shows every `bw` and Git command it runs, with its errors and exit code; secret output and the session key are masked;
   - limits:
     - it protects against a careless agent, not against a hostile process of the same user;
     - a secret kept in a name, username, URL path or text field is shown as it is: move it to a password or hidden field first;
