@@ -480,7 +480,7 @@ EOF
   refused 'Git cannot tell'
   echo garbage >"$DIR/.git/HEAD"
   TARGET=$DIR/.env.plan env_plan 'A: {literal: a}'
-  refused 'Git cannot tell'
+  refused 'Git cannot tell whether it ignores the target: fatal: '
   rm -r "$DIR/.git"
   submit_file
 }
@@ -539,18 +539,37 @@ EOF
   project
   printf 'A=1\n' >"$TARGET"
   rm "$BIN/mv"
-  printf '#!/bin/bash\n[[ $* == *.env.plan* ]] || exec /usr/bin/mv "$@"\n/usr/bin/stat -c "%%a %%n" .env.plan* >"%s"\nexit 1\n' \
+  printf '#!/bin/bash\n[[ $* == *.env.plan* ]] || exec /usr/bin/mv "$@"\n/usr/bin/stat -c "%%a %%n" .env.plan* >"%s"\necho mv failed >&2\nexit 1\n' \
     "$BATS_TEST_TMPDIR/seen" >"$BIN/mv"
   chmod +x "$BIN/mv"
   chmod 644 "$TARGET"
   run_env failed "PASSWORD: $PASSWORD"
-  assert_error 'the target cannot be replaced'
+  assert_error 'the target cannot be replaced: mv failed'
   run cat "$BATS_TEST_TMPDIR/seen"
   assert_line --index 0 '644 .env.plan'
   assert_line --index 1 --regexp '^600 \.env\.plan\..{6}$'
   assert_files .env.plan .git .gitignore
   run cat "$TARGET"
   assert_output A=1
+  assert_no_canary
+}
+
+@test "Git command, its error and an odd value are shown" {
+  project
+  edit_db '.items[0].login.password = "CANARY "'
+  run_env 'done' "PASSWORD: $PASSWORD"
+  run tty_out
+  assert_line "$ git check-ignore -q -- $TARGET"
+  assert_line 'PASSWORD: the value starts or ends with a space, tab or line break'
+  rm "$TARGET"
+  echo garbage >"$DIR/.git/HEAD"
+  PATH=$BIN run "$BASH" -c '. "$1/lib/common.sh"; . "$1/lib/steps/env-write.sh"
+    exec {TTY_OUT}>>"$COUNTERSIGN_TTY_OUT"
+    ENV_PATHS=("$2"); target_enter "$2"' _ "$ROOT" "$TARGET"
+  assert_failure 1
+  run tty_out
+  assert_line --regexp '^  err    fatal: '
+  assert_line '  exit   128'
   assert_no_canary
 }
 
@@ -574,7 +593,7 @@ EOF
   ulimit -S -f 40
   run_env failed "PASSWORD: $PASSWORD"
   ulimit -S -f unlimited
-  assert_error 'the new file cannot be written'
+  assert_error 'the new file cannot be written: File too large'
   run cmp "$BATS_TEST_TMPDIR/before" "$TARGET"
   assert_success
   assert_files .env.plan .git .gitignore

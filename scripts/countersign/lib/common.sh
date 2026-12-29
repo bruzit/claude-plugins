@@ -1,5 +1,8 @@
 # shellcheck shell=bash
 
+# Only `serve` has a terminal; the caller must not name one.
+unset TTY_IN TTY_OUT
+
 die() {
   printf 'countersign: %s\n' "$1" >&2
   exit "${2:-1}"
