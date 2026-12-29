@@ -1,6 +1,6 @@
 ---
 name: countersign
-description: Look up entries, folders, usernames, URLs and fields in the user's Bitwarden vault without seeing a secret value, through the `countersign` command the user installed. Also has a secret shown to the user in their own terminal, after they approve it there. Use when a task needs to know what is in Bitwarden, where a credential is kept, whether an entry has a password, TOTP or note, or the reference of an entry, when the user asks to see a password, TOTP code, note or field from Bitwarden, and before any thought of calling `bw`. It never gives a secret to the session and cannot change one.
+description: Look up entries, folders, usernames, URLs and fields in the user's Bitwarden vault without seeing a secret value, through the `countersign` command the user installed. Also has a secret shown to the user in their own terminal, or written to a `.env` file, after they approve it there. Use when a task needs to know what is in Bitwarden, where a credential is kept, whether an entry has a password, TOTP or note, or the reference of an entry, when the user asks to see a password, TOTP code, note or field from Bitwarden, when a `.env` file needs a secret, and before any thought of calling `bw`. It never gives a secret to the session and cannot change one.
 ---
 
 # Read the structure of Bitwarden
@@ -41,15 +41,40 @@ When the user asks to see a secret:
 
 | Exit | State                 | Do                                                                                                                                 |
 |------|-----------------------|------------------------------------------------------------------------------------------------------------------------------------|
-| 0    | `done`                | say that it was shown; you do not get the value                                                                                    |
+| 0    | `done`                | say that it was shown or written; you do not get the value                                                                         |
 | 1    | no such plan          | `serve` dropped it or the ID is wrong: say so, ask before you submit again                                                         |
 | 10   | `pending`, `applying` | the user has not decided or still looks at it: say so, wait again only if they want it; long `applying`: ask if `serve` still runs |
 | 11   | `failed`              | report command, exit code and error text of the failed step                                                                        |
 | 12   | `closed`, `rejected`  | read `comment` and follow it                                                                                                       |
 | 12   | `closed`, `stale`     | the entry or field is gone or empty: look again with `countersign bw`, then make a new plan                                        |
-| 12   | `closed`, other       | `not-ready`: Bitwarden could not be read; `expired`, `interrupted`, `invalid`: say which                                           |
+| 12   | `closed`, `not-ready` | `comment` says what is wrong with the target file or the config: tell the user; without a comment Bitwarden could not be read      |
+| 12   | `closed`, other       | `expired`, `interrupted`, `invalid`: say which; after `interrupted` a file may be written or not                                   |
 
 - Approving is only for the user, in their own terminal. Never type into that terminal or send it input, by whatever means, and never write below `~/.local/state/countersign` yourself.
 - Never submit the same plan again on your own; ask the user first.
 - Never ask what the value was, and never ask for a screenshot of that terminal. If the user pastes a value, do not repeat it.
 - `title` and `reason` are shown to the user as your claim: plain and true, without a secret.
+
+## Write secrets to a `.env` file
+
+When a `.env` file needs a secret from Bitwarden, propose this instead of asking the user to copy it. Submit and wait as above, with one step per file:
+
+```yaml
+version: 1
+title: Fill .env.plan of example
+reason: Terraform needs the backend key
+steps:
+  - id: plan
+    op: env-write
+    path: /home/alice/Projects/example/.env.plan
+    values:
+      AWS_ACCESS_KEY_ID: {literal: "access-key-id"}
+      AWS_SECRET_ACCESS_KEY: {from: "bw:00000000-0000-4000-8000-000000000001#password"}
+```
+
+- Never read the `.env` file, neither before nor after. Take the key names from a template such as `.env.example`, from the code or from the user.
+- `from` is a reference as above; `literal` is a text that is no secret, for example a username or an ID. Quote literals.
+- `path` is absolute, without symbolic links. In a Git repository the file must be ignored and not tracked.
+- Lines of the named keys are replaced, a comment behind the value included, and the old values are lost: say so. New keys are added at the end, all other lines stay. A step writes all its keys or none.
+- `submit` says that the config does not allow the path: give the user the line it prints and let them change the config. Never write `~/.config/countersign` yourself.
+- On `failed` steps before the failed one stay done; the file of the failed step is as it was. "no common form" or "line break": such a value cannot be in a `.env` file, tell the user.

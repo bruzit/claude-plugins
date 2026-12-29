@@ -9,13 +9,13 @@ setup() {
   BIN=$BATS_TEST_TMPDIR/bin
   OUT=$BATS_TEST_TMPDIR/out
   export HOME=$BATS_TEST_TMPDIR/home TMPDIR=$BATS_TEST_TMPDIR/tmp
-  export COUNTERSIGN_STATE_DIR=$BATS_TEST_TMPDIR/state
+  export COUNTERSIGN_STATE_DIR=$BATS_TEST_TMPDIR/state COUNTERSIGN_CONFIG_DIR=$BATS_TEST_TMPDIR/config
   export COUNTERSIGN_TTY_IN=$BATS_TEST_TMPDIR/tty_in COUNTERSIGN_TTY_OUT=$BATS_TEST_TMPDIR/tty_out
   export FAKE_BW=$BATS_TEST_DIRNAME/bin/bw FAKE_BW_DB=$BATS_TEST_TMPDIR/db.json FAKE_LOG=$BATS_TEST_TMPDIR/log
   export FAKE_JOURNAL=$BATS_TEST_TMPDIR/journal
-  mkdir "$BIN" "$HOME" "$TMPDIR" "$COUNTERSIGN_STATE_DIR"
+  mkdir "$BIN" "$HOME" "$TMPDIR" "$COUNTERSIGN_STATE_DIR" "$COUNTERSIGN_CONFIG_DIR"
   touch "$OUT" "$FAKE_LOG" "$FAKE_JOURNAL" "$COUNTERSIGN_TTY_IN" "$COUNTERSIGN_TTY_OUT"
-  for cmd in bw chmod find flock head jq ln logger mkdir mktemp mv readlink rm setsid sha256sum sleep stat stty tee timeout touch yq; do
+  for cmd in bw chmod find flock git head jq ln logger mkdir mktemp mv readlink rm setsid sha256sum sleep stat stty tail tee timeout touch yq; do
     ln -s "$BATS_TEST_DIRNAME/bin/shim" "$BIN/$cmd"
   done
   seed_db
@@ -129,8 +129,9 @@ vault_status() {
   jq -r .status "$FAKE_BW_DB"
 }
 
+# [<file>]: the only one that must hold a value.
 assert_no_canary() {
   run grep -rlE 'CANARY|Q0FOQVJZ|NBTkFSW|DQU5BUl' \
-    "$COUNTERSIGN_STATE_DIR" "$TMPDIR" "$FAKE_LOG" "$FAKE_JOURNAL" "$OUT" "$COUNTERSIGN_TTY_OUT"
-  assert_failure 1
+    "$COUNTERSIGN_STATE_DIR" "$TMPDIR" "$FAKE_LOG" "$FAKE_JOURNAL" "$OUT" "$COUNTERSIGN_TTY_OUT" "$HOME" "$COUNTERSIGN_CONFIG_DIR"
+  if [[ ${1-} ]]; then assert_output "$1"; else assert_failure 1; fi
 }

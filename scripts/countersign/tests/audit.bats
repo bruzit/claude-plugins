@@ -51,7 +51,7 @@ EOF
 
 @test "audit counts on after a restart, also behind a broken line" {
   mkdir -p "$COUNTERSIGN_STATE_DIR"
-  printf '{"seq":41}\n{"seq":"x"}\nfoo\n' >"$COUNTERSIGN_STATE_DIR/audit.jsonl"
+  printf '{"seq":41}\n{"seq":"x"}\nfoo' >"$COUNTERSIGN_STATE_DIR/audit.jsonl"
   start_unlocked
   run jq -Rc 'fromjson? | [.seq, .event]' "$COUNTERSIGN_STATE_DIR/audit.jsonl"
   assert_output $'[41,null]\n["x",null]\n[42,"start"]\n[43,"unlock"]'
