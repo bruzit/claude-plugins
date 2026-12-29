@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.15.0](https://github.com/bruzit/claude-plugins/compare/v0.14.1...v0.15.0) (2026-12-29)
+
+### Features
+
+* **countersign:** write a secret to a file ([478d24e](https://github.com/bruzit/claude-plugins/commit/478d24e18d7bdf0c950c493ecef9371663a6efb2))
+
 ## [0.14.1](https://github.com/bruzit/claude-plugins/compare/v0.14.0...v0.14.1) (2026-12-29)
 
 ### Bug Fixes
