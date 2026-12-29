@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.1](https://github.com/bruzit/claude-plugins/compare/v0.14.0...v0.14.1) (2026-12-29)
+
+### Bug Fixes
+
+* **countersign:** refuse more multi-line constructs and large env files ([476e28c](https://github.com/bruzit/claude-plugins/commit/476e28c7f5fc5f39283d08be080fd49acd9c0706))
+* **countersign:** show errors of git and file commands ([3d0f1e4](https://github.com/bruzit/claude-plugins/commit/3d0f1e4461c44741970e6c1b848ad2758cc20ccf))
+
 ## [0.14.0](https://github.com/bruzit/claude-plugins/compare/v0.13.0...v0.14.0) (2026-12-29)
 
 ### Features
