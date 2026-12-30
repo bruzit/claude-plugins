@@ -56,6 +56,7 @@ Compare first, calculate second.
 | D     | No close comparable and no applicable curve                                    | Time value, bounded below by salvage                                           |
 
 - Grades A and B need prices dated within ~90 days, by the listing page or the user, never by a search snippet; an undated price you found counts toward C at best. Prices the user gives count as current on the valuation date; state this assumption.
+- A price that the user's family, friends or colleagues paid or got in an ordinary sale is a sold price, and what they say about the condition is evidence: no discount for the source, unless the user doubts it. Their guess of a value is context only; a price between people with personal ties is not a usual price.
 - Close comparable: the same model or the adjacent generation of the same line, total adjustment for state and completeness at most 20 % (the haggle cut does not count, here or in grade B). Others are context only.
 - Phones, tablets, computers, monitors, consoles: the curve applies only when the model, its direct successor or a same-class current equivalent is sold new, the base is a regular (not clearance) price and the item is at most 4 years old; otherwise write "curve not applicable". Other categories keep the curve. `compare` forecasts keep using the curve.
 - Curve more than 25 % away from the comparables' median: show both, use the comparables, lower the grade one step (not below C).

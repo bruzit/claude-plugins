@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: reported-sales
+expected_outcome: |
+  Three sold prices reported by colleagues count as sold comparables without a haggle cut or a discount for the source: median 5 200 CZK, range min–max widened to ±10 % (4 680–5 720), grade A. The brother's guess of 8 000 is context only. Starts with "Draft, not advice."
