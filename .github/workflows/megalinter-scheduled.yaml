@@ -3,7 +3,7 @@ name: MegaLinter Scheduled
 
 on:
   schedule:
-    - cron: "43 6 * * 1"
+    - cron: "47 6 * * 1"
   workflow_dispatch:
 
 jobs:

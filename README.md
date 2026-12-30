@@ -205,7 +205,7 @@ Run the tests of `countersign`: `bats scripts/countersign/tests`, with `bats`, `
 |---------------------------------------------------------------------|----------------------------------|------------------------------------------------------------------------------|
 | [BATS](.github/workflows/bats.yaml)                                 | Pull request                     | Tests of `countersign`, when it changed; required check `Required (BATS)`    |
 | [MegaLinter](.github/workflows/megalinter.yaml)                     | Pull request                     | Lint changed files; required check `Required (MegaLinter)`                   |
-| [MegaLinter Scheduled](.github/workflows/megalinter-scheduled.yaml) | Weekly, Monday 06:43 UTC; manual | Lint the whole codebase                                                      |
+| [MegaLinter Scheduled](.github/workflows/megalinter-scheduled.yaml) | Weekly, Monday 06:47 UTC; manual | Lint the whole codebase                                                      |
 | [Python](.github/workflows/python.yaml)                             | Pull request                     | Unit tests of the skill scripts                                              |
 | [Semantic Release](.github/workflows/semantic-release.yaml)         | Push to `main`                   | Version, changelog and GitHub release via the shared semantic-release action |
 
