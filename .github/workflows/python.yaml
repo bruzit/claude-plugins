@@ -8,6 +8,9 @@ on:
       - plugins/*/skills/*/scripts/**
       - plugins/finance/skills/**
       - plugins/*/tests/**
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
 
 permissions:
   contents: read
