@@ -29,7 +29,7 @@ Net value of trying to sell privately: `N = p × T + (1 − p) × A − h × v �
 - h, hours per listing including handover (*proposed*): shippable 1.0; bulky or pick-up only 1.5; business + 0.5 (record, invoice). A lot is one listing. Bulky = does not fit a parcel-locker box or weighs more than 10 kg.
 - p, probability of selling within 4 weeks at the target (*proposed*, no Czech data): 0.7 exact-model electronics, 0.5 general goods, 0.3 bulky or niche.
 - v, the seller's value of time: ask; default 200 CZK/h for a household; for a business its loaded or billable rate, 480 CZK/h if unknown.
-- Print T* as a grid, p = 0.25, 0.5 and 0.85 × h −50 %, default and +50 %, rounded to 50 CZK (overrides the rounding in SKILL.md); the range is the grid's min–max. If the decision changes inside it, say "marginal".
+- Print T* at the category's own p for h −50 %, default and +50 %, rounded to 50 CZK (overrides the rounding in SKILL.md); the range is their min–max. If the decision changes inside it, say "marginal".
 - Below T*: bundle similar items into one lot, or give away by the ladder.
 
 ## Net proceeds by channel

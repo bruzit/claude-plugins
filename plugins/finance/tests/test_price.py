@@ -58,8 +58,9 @@ class Cases(Script):
 
     def test_sell(self):
         self.check("--ask 320 350 380 --sell 1 200 0.5",
-                   "usual 287", "listing at most 350", "break-even 400 ", "range 100-1200: marginal")
-        self.check("--ask 1100 1200 1300 --sell 2 480 0.3", "usual 984", "break-even 3200 ", "range 550-5750: marginal")
+                   "usual 287", "listing at most 350", "break-even 400 ", "range 200-600: marginal")
+        self.check("--ask 1100 1200 1300 --sell 2 480 0.3", "usual 984", "break-even 3200 ", "range 1600-4800: do not sell singly")
+        self.check("--ask 5500 6000 6500 --sell 2 480 0.3", "usual 5280", "range 1600-4800: sell")
 
 
 class Rules(Script):
@@ -122,7 +123,7 @@ class Documented(unittest.TestCase):
                      f"at most {price.CLOSE:.0%}".replace("%", " %"), f"by at most {price.CLOSE_B:.0%}".replace("%", " %"),
                      f"more than {price.CURVE_GAP:.0%}".replace("%", " %"), f"at most {price.CURVE_MAX_AGE} years old"):
             self.assertIn(text, skill)
-        self.assertIn("p = {}, {} and {} × h −50 %".format(*price.SELL_P), sell)
+        self.assertIn("own p for h −{:.0%}, default and +{:.0%}".format(1 - price.SELL_H[0], price.SELL_H[2] - 1).replace("%", " %"), sell)
 
     def test_tables(self):
         categories = price.table("Retention curve")
