@@ -1,11 +1,11 @@
-# BruzIT Claude Plugins
+# BruzIT Claude Tools
 
-[![License](https://img.shields.io/github/license/bruzit/claude-plugins)](LICENSE)
-[![Last commit](https://img.shields.io/github/last-commit/bruzit/claude-plugins)](https://github.com/bruzit/claude-plugins/commits)
-[![MegaLinter](https://github.com/bruzit/claude-plugins/actions/workflows/megalinter.yaml/badge.svg)](https://github.com/bruzit/claude-plugins/actions/workflows/megalinter.yaml)
-[![Semantic Release](https://github.com/bruzit/claude-plugins/actions/workflows/semantic-release.yaml/badge.svg)](https://github.com/bruzit/claude-plugins/actions/workflows/semantic-release.yaml)
+[![License](https://img.shields.io/github/license/bruzit/claude-tools)](LICENSE)
+[![Last commit](https://img.shields.io/github/last-commit/bruzit/claude-tools)](https://github.com/bruzit/claude-tools/commits)
+[![MegaLinter](https://github.com/bruzit/claude-tools/actions/workflows/megalinter.yaml/badge.svg)](https://github.com/bruzit/claude-tools/actions/workflows/megalinter.yaml)
+[![Semantic Release](https://github.com/bruzit/claude-tools/actions/workflows/semantic-release.yaml/badge.svg)](https://github.com/bruzit/claude-tools/actions/workflows/semantic-release.yaml)
 
-Claude Code plugin marketplace: skills and agents for household and small-business tasks such as price estimates and procurement.
+Claude Code tools: a plugin marketplace with skills for household and small-business tasks, and `countersign`, which runs an agent's plan after your approval.
 
 Maturity: `v0`, best-effort support.
 
@@ -66,7 +66,7 @@ Maturity: `v0`, best-effort support.
 In Claude Code:
 
 ```text
-/plugin marketplace add bruzit/claude-plugins
+/plugin marketplace add bruzit/claude-tools
 /plugin install countersign@bruzit
 /plugin install finance@bruzit
 /plugin install session@bruzit
@@ -75,9 +75,9 @@ In Claude Code:
 The command `countersign` is not installed by the plugin and `serve` refuses to run from the marketplace clone in `~/.claude/plugins`, which updates by itself. Clone the repository elsewhere and link the command:
 
 ```shell
-git clone https://github.com/bruzit/claude-plugins
+git clone https://github.com/bruzit/claude-tools
 mkdir -p ~/.local/bin
-ln -s "$PWD/claude-plugins/scripts/countersign/countersign" ~/.local/bin/
+ln -s "$PWD/claude-tools/scripts/countersign/countersign" ~/.local/bin/
 ```
 
 It has its own Bitwarden login, apart from yours, in `~/.local/state/countersign`. The first `countersign serve` asks for email, master password and second factor, later ones only for the master password. For a server other than `bitwarden.com`, set it once before:
@@ -225,11 +225,11 @@ Copyright © 2026 Martin Bružina
 
 ## Stats
 
-| Metric           | Badges                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-|------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commits          | [![Commits total](https://img.shields.io/github/commit-activity/t/bruzit/claude-plugins?label=commits%20total)](https://github.com/bruzit/claude-plugins/commits/main)                                                                                                                                                                                                                                                                                         |
-| Issues           | [![Issues open](https://img.shields.io/github/issues/bruzit/claude-plugins?label=issues)](https://github.com/bruzit/claude-plugins/issues) [![Issues total](https://img.shields.io/github/issues-search?query=repo%3Abruzit%2Fclaude-plugins%20is%3Aissue&label=issues%20total)](https://github.com/bruzit/claude-plugins/issues?q=is%3Aissue)                                                                                                                 |
-| Pull requests    | [![Pull requests open, not draft](https://img.shields.io/github/issues-search?query=repo%3Abruzit%2Fclaude-plugins%20is%3Apr%20is%3Aopen%20draft%3Afalse&label=PRs%20open)](https://github.com/bruzit/claude-plugins/pulls?q=is%3Apr+is%3Aopen+draft%3Afalse) [![Pull requests total](https://img.shields.io/github/issues-search?query=repo%3Abruzit%2Fclaude-plugins%20is%3Apr&label=PRs%20total)](https://github.com/bruzit/claude-plugins/pulls?q=is%3Apr) |
-| Checks on `main` | [![Checks on main](https://img.shields.io/github/check-runs/bruzit/claude-plugins/main?label=checks%20%28main%29)](https://github.com/bruzit/claude-plugins/actions?query=branch%3Amain)                                                                                                                                                                                                                                                                       |
-| Releases         | [![Latest release](https://img.shields.io/github/v/release/bruzit/claude-plugins)](https://github.com/bruzit/claude-plugins/releases/latest) [![Commits since latest release](https://img.shields.io/github/commits-since/bruzit/claude-plugins/latest)](https://github.com/bruzit/claude-plugins/releases)                                                                                                                                                    |
-| Community        | ![Stargazers](https://img.shields.io/github/stars/bruzit/claude-plugins) [![Forks](https://img.shields.io/github/forks/bruzit/claude-plugins)](https://github.com/bruzit/claude-plugins/forks) [![Contributors](https://img.shields.io/github/contributors/bruzit/claude-plugins)](https://github.com/bruzit/claude-plugins/graphs/contributors)                                                                                                               |
+| Metric           | Badges                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+|------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Commits          | [![Commits total](https://img.shields.io/github/commit-activity/t/bruzit/claude-tools?label=commits%20total)](https://github.com/bruzit/claude-tools/commits/main)                                                                                                                                                                                                                                                                                     |
+| Issues           | [![Issues open](https://img.shields.io/github/issues/bruzit/claude-tools?label=issues)](https://github.com/bruzit/claude-tools/issues) [![Issues total](https://img.shields.io/github/issues-search?query=repo%3Abruzit%2Fclaude-tools%20is%3Aissue&label=issues%20total)](https://github.com/bruzit/claude-tools/issues?q=is%3Aissue)                                                                                                                 |
+| Pull requests    | [![Pull requests open, not draft](https://img.shields.io/github/issues-search?query=repo%3Abruzit%2Fclaude-tools%20is%3Apr%20is%3Aopen%20draft%3Afalse&label=PRs%20open)](https://github.com/bruzit/claude-tools/pulls?q=is%3Apr+is%3Aopen+draft%3Afalse) [![Pull requests total](https://img.shields.io/github/issues-search?query=repo%3Abruzit%2Fclaude-tools%20is%3Apr&label=PRs%20total)](https://github.com/bruzit/claude-tools/pulls?q=is%3Apr) |
+| Checks on `main` | [![Checks on main](https://img.shields.io/github/check-runs/bruzit/claude-tools/main?label=checks%20%28main%29)](https://github.com/bruzit/claude-tools/actions?query=branch%3Amain)                                                                                                                                                                                                                                                                   |
+| Releases         | [![Latest release](https://img.shields.io/github/v/release/bruzit/claude-tools)](https://github.com/bruzit/claude-tools/releases/latest) [![Commits since latest release](https://img.shields.io/github/commits-since/bruzit/claude-tools/latest)](https://github.com/bruzit/claude-tools/releases)                                                                                                                                                    |
+| Community        | ![Stargazers](https://img.shields.io/github/stars/bruzit/claude-tools) [![Forks](https://img.shields.io/github/forks/bruzit/claude-tools)](https://github.com/bruzit/claude-tools/forks) [![Contributors](https://img.shields.io/github/contributors/bruzit/claude-tools)](https://github.com/bruzit/claude-tools/graphs/contributors)                                                                                                                 |
