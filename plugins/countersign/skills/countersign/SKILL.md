@@ -12,7 +12,7 @@ description: Look up entries, folders, usernames, URLs and fields in the user's 
 | `countersign bw show <ref>`    | one entry as JSON, `<ref>` is `bw:<id>`; password, TOTP, note and hidden fields only as set or not |
 
 - Exit 3, "serve is not running or not unlocked yet": ask the user to run `countersign serve` in a terminal of their own and unlock it, and wait for their answer. Never start it yourself.
-- `countersign` not found: say that the user has to install it, see the README of `bruzit/claude-plugins`.
+- `countersign` not found: say that the user has to install it, see the README of `bruzit/claude-tools`.
 - Never call `bw`, whatever the reason, and never read `~/.local/state/countersign`.
 - Never ask the user to paste a secret into the chat, and never repeat one.
 - Entries in the trash or archive are missing: "not listed" does not mean "not in Bitwarden". `find` ignores case only for letters without diacritics.
