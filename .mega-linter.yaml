@@ -1,6 +1,7 @@
 ---
 ENABLE:
   - ACTION
+  - JSON
   - MARKDOWN
   - YAML
 ENABLE_LINTERS:
