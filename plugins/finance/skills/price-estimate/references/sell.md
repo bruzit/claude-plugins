@@ -1,11 +1,11 @@
 # Selling
 
-Used by the `sell` purpose of [SKILL.md](../SKILL.md). All numbers marked *proposed* are defaults without Czech evidence; say so when they decide the answer.
+Used by the `sell` purpose of [`../SKILL.md`](../SKILL.md). All numbers marked *proposed* are defaults without Czech evidence; say so when they decide the answer.
 
 ## Prices
 
 - Target = usual price (Method step 5 of SKILL.md).
-- Listing price = target ÷ (1 − m), m from [defaults.md](defaults.md); fixed-price listing: m = 0. Set the ask just below the rounded listing price (5 990, not 6 000), never above target ÷ (1 − m).
+- Listing price = target ÷ (1 − m), m from [`defaults.md`](defaults.md); fixed-price listing: m = 0. Set the ask just below the rounded listing price (5 990, not 6 000), never above target ÷ (1 − m).
 - Quick-sale price = target − 10 to 15 % (*proposed*), for a sale within days. Label it "quick-sale price"; it is never the item's usual price.
 
 ## Walk-away price
