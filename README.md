@@ -21,13 +21,13 @@ Maturity: `v0`, best-effort support.
   - `insure`: replacement cost new and value at risk at a site.
 - Every amount carries its value type (purchase price, replacement cost new, usual price, time value, buyback, salvage), date, currency and VAT basis, method and confidence grade A to D. Transaction costs (selection, shipping, fees, advertising) are excluded.
 - Every reply starts with "Draft, not advice." Not judged in this version: frequent consumables, contracts and tariffs, services, travel, vehicles, collectables, real estate.
-- Method: compare first (median of adjusted comparables, asking prices cut by a haggle margin), calculate second (retention curve by category, condition and completeness factors): [`SKILL.md`](plugins/finance/skills/price-estimate/SKILL.md), [defaults](plugins/finance/skills/price-estimate/references/defaults.md). Czech price sources and legal anchors: [`sources-cz.md`](plugins/finance/skills/price-estimate/references/sources-cz.md); other countries by analogy.
+- Method: compare first (median of adjusted comparables, asking prices cut by a haggle margin), calculate second (retention curve by category, condition and completeness factors): [`plugins/finance/skills/price-estimate/SKILL.md`](plugins/finance/skills/price-estimate/SKILL.md), [`plugins/finance/skills/price-estimate/references/defaults.md`](plugins/finance/skills/price-estimate/references/defaults.md). Czech price sources and legal anchors: [`plugins/finance/skills/price-estimate/references/sources-cz.md`](plugins/finance/skills/price-estimate/references/sources-cz.md); other countries by analogy.
 - Plugin `session`, skill `close`: ends a working session with nothing left behind:
   - collects what is unresolved: open questions, promises, running tasks, uncommitted and unpushed work, worktrees, pull requests, plans, temporary files;
   - shows one table with a proposed resolution per item (do now, hand over, drop, goes on) and changes nothing before you approve it;
   - names what is lost in every row that removes something; if it exists nowhere else, that row needs its own yes;
   - checks again afterwards, then says "Safe to close" or what is still open, and prints the command that ends the session; it does not end it itself.
-- Method and limits: [`SKILL.md`](plugins/session/skills/close/SKILL.md). Only the text of the skill holds it to these rules, nothing enforces them.
+- Method and limits: [`plugins/session/skills/close/SKILL.md`](plugins/session/skills/close/SKILL.md). Only the text of the skill holds it to these rules, nothing enforces them.
 - Script [`countersign`](scripts/countersign), not a plugin: work with Bitwarden secrets that a session may prepare but never see. This version unlocks the vault, lists its structure, and, after your approval, shows you a secret a session asked for or writes it to a `.env` file or a file of its own, such as a private key:
   - `countersign serve` runs in your own terminal, unlocks Bitwarden there and keeps the session key in its memory; `q`, end of input, Ctrl-C or closing the terminal locks the vault;
   - `countersign bw ls [<folder>]`, `bw find <text>` and `bw show <ref>` work in a session while `serve` runs. They print folders, names, usernames, URLs without login and query, field names, text and boolean fields; of a password, TOTP, note, hidden or other field only whether it is set; of a card, identity or SSH key only name and folder;
@@ -57,7 +57,7 @@ Maturity: `v0`, best-effort support.
 
 ## Requirements
 
-- [Claude Code](https://code.claude.com/docs) with plugin support.
+- Claude Code with plugin support ([Claude Code documentation](https://code.claude.com/docs)).
 - Optional: web search, to find comparables. The skill opens only sites that allow it and asks you to paste prices from the others; without web search the skill uses the prices you give and its default curves.
 - `countersign`: Linux, Bash 5.1 or newer, [Bitwarden CLI](https://bitwarden.com/help/cli/) (`bw`), `jq`, [`yq` 4 by Mike Farah](https://github.com/mikefarah/yq) (not the `yq` package of Ubuntu), `flock`, `setsid` and `logger` (util-linux), `find`, coreutils; `git` for writing files in a repository.
 
@@ -185,7 +185,7 @@ The value is written as it is, with exactly one line break at the end. Windows l
 
 ## Development
 
-Install the pre-commit hooks once per clone: `pre-commit install` ([pre-commit](https://pre-commit.com)).
+Install the pre-commit hooks once per clone: `pre-commit install` ([pre-commit documentation](https://pre-commit.com)).
 
 Run MegaLinter locally: [BruzIT GitHub Actions and Workflows: Linting](https://github.com/bruzit/github-actions-and-workflows#linting).
 
@@ -201,13 +201,13 @@ Run the tests of `countersign`: `bats scripts/countersign/tests`, with `bats`, `
 
 ## Integration and Deployment
 
-| Workflow                                                            | Trigger                          | Purpose                                                                      |
-|---------------------------------------------------------------------|----------------------------------|------------------------------------------------------------------------------|
-| [BATS](.github/workflows/bats.yaml)                                 | Pull request                     | Tests of `countersign`, when it changed; required check `Required (BATS)`    |
-| [MegaLinter](.github/workflows/megalinter.yaml)                     | Pull request                     | Lint changed files; required check `Required (MegaLinter)`                   |
-| [MegaLinter Scheduled](.github/workflows/megalinter-scheduled.yaml) | Weekly, Monday 06:47 UTC; manual | Lint the whole codebase                                                      |
-| [Python](.github/workflows/python.yaml)                             | Pull request                     | Unit tests of the skill scripts                                              |
-| [Semantic Release](.github/workflows/semantic-release.yaml)         | Push to `main`                   | Version, changelog and GitHub release via the shared semantic-release action |
+| Workflow                                                            | Trigger                                        | Purpose                                                                                    |
+|---------------------------------------------------------------------|------------------------------------------------|--------------------------------------------------------------------------------------------|
+| [BATS](.github/workflows/bats.yaml)                                 | Pull request; weekly, Monday 05:23 UTC; manual | Tests of `countersign`, on pull requests when it changed; required check `Required (BATS)` |
+| [MegaLinter](.github/workflows/megalinter.yaml)                     | Pull request                                   | Lint changed files; required check `Required (MegaLinter)`                                 |
+| [MegaLinter Scheduled](.github/workflows/megalinter-scheduled.yaml) | Weekly, Monday 06:47 UTC; manual               | Lint the whole codebase                                                                    |
+| [Python](.github/workflows/python.yaml)                             | Pull request; weekly, Monday 05:17 UTC; manual | Unit tests of the skill scripts                                                            |
+| [Semantic Release](.github/workflows/semantic-release.yaml)         | Push to `main`                                 | Version, changelog and GitHub release via the shared semantic-release action               |
 
 ## Contributing
 
@@ -220,7 +220,7 @@ Copyright © 2026 Martin Bružina
 
 ## References
 
-- [Claude Code plugins](https://code.claude.com/docs/en/plugins)
+- [Claude Code plugins documentation](https://code.claude.com/docs/en/plugins)
 - [BruzIT GitHub Actions and Workflows](https://github.com/bruzit/github-actions-and-workflows)
 
 ## Stats
