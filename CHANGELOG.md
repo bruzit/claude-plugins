@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.16.0](https://github.com/bruzit/claude-plugins/compare/v0.15.0...v0.16.0) (2026-12-30)
+
+### Features
+
+* **finance:** narrow the break-even range and count reported sales ([8abffbe](https://github.com/bruzit/claude-plugins/commit/8abffbe1965fdc4de46f424c1abd8566328695d6))
+
 ## [0.15.0](https://github.com/bruzit/claude-plugins/compare/v0.14.1...v0.15.0) (2026-12-29)
 
 ### Features
