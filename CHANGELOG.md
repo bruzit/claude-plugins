@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.17.0](https://github.com/bruzit/claude-tools/compare/v0.16.1...v0.17.0) (2026-12-31)
+
+### Features
+
+* **countersign:** change non-secret fields of a login ([42af0f0](https://github.com/bruzit/claude-tools/commit/42af0f0e8ec576dd31df057850bdca89c4ada223))
+
 ## [0.16.1](https://github.com/bruzit/claude-tools/compare/v0.16.0...v0.16.1) (2026-12-30)
 
 ### Bug Fixes
@@ -142,4 +148,3 @@
 ### Features
 
 * **finance:** add price-estimate skill ([f0634d2](https://github.com/bruzit/claude-plugins/commit/f0634d2dce539230b0c8cecbb82b2876d4b149e6))
-
