@@ -1,6 +1,6 @@
 ---
 name: countersign
-description: Look up entries, folders, usernames, URLs and fields in the user's Bitwarden vault without seeing a secret value, through the `countersign` command the user installed. Also has a secret shown to the user in their own terminal, or written to a `.env` file or a key file, after they approve it there. Use when a task needs to know what is in Bitwarden, where a credential is kept, whether an entry has a password, TOTP or note, or the reference of an entry, when the user asks to see a password, TOTP code, note or field from Bitwarden, when a `.env` file needs a secret, when a private key or another secret of several lines has to be in a file, and before any thought of calling `bw`. It never gives a secret to the session and cannot change one.
+description: Look up entries, folders, usernames, URLs and fields in the user's Bitwarden vault without seeing a secret value, through the `countersign` command the user installed. Also has a secret shown to the user in their own terminal, or written to a `.env` file or a key file, or the name, username, URLs or text fields of a login changed, after they approve it there. Use when a task needs to know what is in Bitwarden, where a credential is kept, whether an entry has a password, TOTP or note, or the reference of an entry, when the user asks to see a password, TOTP code, note or field from Bitwarden, when a `.env` file needs a secret, when a private key or another secret of several lines has to be in a file, when a login in Bitwarden needs another name, username, URL or text field, and before any thought of calling `bw`. It never gives a secret to the session and cannot change one, nor create, move or delete an entry.
 ---
 
 # Read the structure of Bitwarden
@@ -41,14 +41,14 @@ When the user asks to see a secret:
 
 | Exit | State                 | Do                                                                                                                                 |
 |------|-----------------------|------------------------------------------------------------------------------------------------------------------------------------|
-| 0    | `done`                | say that it was shown or written; you do not get the value                                                                         |
+| 0    | `done`                | say that it was shown, written or changed; you get no secret                                                                       |
 | 1    | no such plan          | `serve` dropped it or the ID is wrong: say so, ask before you submit again                                                         |
 | 10   | `pending`, `applying` | the user has not decided or still looks at it: say so, wait again only if they want it; long `applying`: ask if `serve` still runs |
 | 11   | `failed`              | report command, exit code and error text of the failed step                                                                        |
 | 12   | `closed`, `rejected`  | read `comment` and follow it                                                                                                       |
-| 12   | `closed`, `stale`     | the entry or field is gone or empty: look again with `countersign bw`, then make a new plan                                        |
-| 12   | `closed`, `not-ready` | `comment` says what is wrong with the target file or the config: tell the user; without a comment Bitwarden could not be read      |
-| 12   | `closed`, other       | `expired`, `interrupted`, `invalid`: say which; after `interrupted` a file may be written or not                                   |
+| 12   | `closed`, `stale`     | the entry or field is gone or empty, or the entry changed (`comment`): look again with `countersign bw`, then make a new plan      |
+| 12   | `closed`, `not-ready` | `comment` says what is wrong with the target file, the config or the change: tell the user; else Bitwarden could not be read       |
+| 12   | `closed`, other       | `expired`, `interrupted`, `invalid`: say which; after `interrupted` a file or entry may be written or not                          |
 
 - Approving is only for the user, in their own terminal. Never type into that terminal or send it input, by whatever means, and never write below `~/.local/state/countersign` yourself.
 - Never submit the same plan again on your own; ask the user first.
@@ -99,3 +99,42 @@ steps:
 - The whole file is replaced and what it held is lost: say so.
 - `path` has the rules of `env-write`, but its own list in the config, `file-write`.
 - On `failed` steps before the failed one stay done; the file of the failed step is as it was. "control character" or "blank": the note is not a clean key, tell the user.
+
+## Change a login
+
+When the name, username, URLs or a text field of an existing login need a change, propose `bw-edit`. Read each entry with `countersign bw show` first, then submit and wait as above, with one step per entry that holds all its changes:
+
+```yaml
+version: 1
+title: Follow the new address of example
+reason: The provider moved its web mail
+steps:
+  - id: mail
+    op: bw-edit
+    target: bw:00000000-0000-4000-8000-000000000001
+    rev: 2026-01-02T00:00:00.000Z
+    uris:
+      replace: {"https://mail.example.com/": "https://mail.example.org"}
+  - id: account
+    op: bw-edit
+    target: bw:00000000-0000-4000-8000-000000000002
+    rev: 2026-01-03T00:00:00.000Z
+    username: alice@example.org
+    uris:
+      add: ["https://login.example.org"]
+      remove: ["https://login.example.com"]
+    fields:
+      set: {mfa: totp}
+      add: {owner: alice}
+```
+
+- `target` is the entry without a field, `rev` its `revision` from `countersign bw show`.
+- Name only what changes: `name`, `username`, `uris`, `fields`. A value that is already so is refused.
+- `uris` `replace` and `remove` name the old URL exactly as `show` prints it, a slash at the end included. If `comment` says that it has a login, query or fragment, only the user can change it.
+- A new URL decides where Bitwarden fills in the password: take it from the user or the provider's own documentation, never guess it, and use `https`. It has no login, query or fragment.
+- `fields` `set` is for a text field that is there, `add` for a new one. These fields are visible to every session: never put a secret in one, or in a name, username or URL.
+- Password, TOTP, note, hidden, boolean and linked fields cannot be changed: ask the user to do it in Bitwarden.
+- `closed`, `stale` with steps that are `done` in `steps`: these stay done, leave them out of the new plan.
+- Tell the user before you submit: Bitwarden's own setting "autofill on page load" of the login falls back to the default, and what an older `bw` does not know can be lost.
+- `failed` at `bw edit`: read the entry again with `countersign bw show`, the change can be there all the same.
+- `invalid` although `submit` took the plan: `serve` may run an older version, ask the user to restart it.

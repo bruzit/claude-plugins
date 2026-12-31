@@ -125,7 +125,7 @@ plan_apply() {
   local steps targets n op outcome='done'
   mapfile -t steps < <(printf %s "$1" | jq -c '.steps[]')
   mapfile -t targets < <(printf %s "$2" | jq -r '.[] | if type == "string" then . else "" end')
-  APPLYING=1
+  APPLYING=1 REASON='' REFRESH=''
   if ! { audit approved && record '.state = "applying"'; }; then
     APPLYING=
     say 'Not run.'
@@ -135,6 +135,7 @@ plan_apply() {
   for n in "${!steps[@]}"; do
     op=$(printf %s "${steps[n]}" | jq -r .op)
     case $op in
+      bw-edit) bw_edit "${steps[n]}" ;;
       bw-show) step_show "${steps[n]}" "${targets[n]}" ;;
       env-write) env_write "$n" "${steps[n]}" ;;
       file-write) file_write "$n" "${steps[n]}" ;;
@@ -145,6 +146,13 @@ plan_apply() {
     }
     record 'first(.steps[] | select(.state == "pending")).state = "done"' || :
   done
+  # Before the agent learns the result; also after a failure, which can come behind the write.
+  [[ ! $REFRESH ]] || snapshot_refresh || :
+  if [[ $REASON == stale ]]; then
+    record '(.steps[] | select(.state == "pending")).state = "skipped"' || :
+    plan_close stale "step $((n + 1)): $PROBLEM"
+    return
+  fi
   record '.state = $state | .finished = (now | floor | todate) | (.steps[] | select(.state == "pending")).state = "skipped"' \
     --arg state "$outcome" || :
   APPLYING=
@@ -152,10 +160,11 @@ plan_apply() {
   say "Plan $(record_get .id) $outcome."
 }
 
-# <plan>: looks at the target files -> SEEN and one line per step in FACTS, or PROBLEM.
+# <plan>: looks at the target files -> SEEN and one line per step in FACTS. Else -> PROBLEM and
+# REASON to close the plan. For `bw-edit` it looks at the entry.
 plan_prepare() {
   local steps n op config=
-  SEEN=() FACTS=
+  SEEN=() FACTS='' REASON=not-ready
   mapfile -t steps < <(printf %s "$1" | jq -c '.steps[]')
   for n in "${!steps[@]}"; do
     op=$(printf %s "${steps[n]}" | jq -r .op)
@@ -163,9 +172,12 @@ plan_prepare() {
       FACTS+=$'null\n'
       continue
     fi
-    [[ $config ]] || config_read "$STATE/spool/work/config" || return 1
-    config=1
+    if [[ $op != bw-edit && ! $config ]]; then
+      config_read "$STATE/spool/work/config" || return 1
+      config=1
+    fi
     case $op in
+      bw-edit) bw_edit_prepare "${steps[n]}" ;;
       env-write) env_prepare "$n" "${steps[n]}" ;;
       file-write) file_prepare "$n" "${steps[n]}" ;;
       *) false ;;
@@ -217,10 +229,8 @@ plan_review() {
     plan_close invalid
     return
   fi
-  if ! snapshot_build; then
-    snapshot_delete
+  if ! snapshot_refresh; then
     plan_close not-ready
-    say 'Bitwarden cannot be read: no list for sessions until the next plan or a restart.'
     return
   fi
   if ! targets=$(printf %s "$plan" | plan_targets); then
@@ -229,7 +239,7 @@ plan_review() {
   fi
   if ! plan_prepare "$plan"; then
     say "$PROBLEM"
-    plan_close not-ready "$PROBLEM"
+    plan_close "$REASON" "$PROBLEM"
     return
   fi
   columns=$(stty size <&"$TTY_IN" 2>/dev/null) || :

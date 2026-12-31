@@ -1,4 +1,4 @@
 {
   "name": "countersign",
-  "description": "Look up entries in Bitwarden without seeing a secret, and have one shown to the user or written to a .env or key file after their approval."
+  "description": "Look up entries in Bitwarden without seeing a secret, and have one shown to the user or written to a .env or key file, or a login's name, username, URLs or text fields changed, after their approval."
 }

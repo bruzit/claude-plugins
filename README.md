@@ -28,7 +28,7 @@ Maturity: `v0`, best-effort support.
   - names what is lost in every row that removes something; if it exists nowhere else, that row needs its own yes;
   - checks again afterwards, then says "Safe to close" or what is still open, and prints the command that ends the session; it does not end it itself.
 - Method and limits: [`plugins/session/skills/close/SKILL.md`](plugins/session/skills/close/SKILL.md). Only the text of the skill holds it to these rules, nothing enforces them.
-- Script [`countersign`](scripts/countersign), not a plugin: work with Bitwarden secrets that a session may prepare but never see. This version unlocks the vault, lists its structure, and, after your approval, shows you a secret a session asked for or writes it to a `.env` file or a file of its own, such as a private key:
+- Script [`countersign`](scripts/countersign), not a plugin: work with Bitwarden secrets that a session may prepare but never see. This version unlocks the vault, lists its structure, and, after your approval, shows you a secret a session asked for, writes it to a `.env` file or a file of its own, such as a private key, or changes the name, username, URLs and text fields of a login:
   - `countersign serve` runs in your own terminal, unlocks Bitwarden there and keeps the session key in its memory; `q`, end of input, Ctrl-C or closing the terminal locks the vault;
   - `countersign bw ls [<folder>]`, `bw find <text>` and `bw show <ref>` work in a session while `serve` runs. They print folders, names, usernames, URLs without login and query, field names, text and boolean fields; of a password, TOTP, note, hidden or other field only whether it is set; of a card, identity or SSH key only name and folder;
   - `countersign submit <file>` checks a plan, stores it in `~/.local/state/countersign/spool` and prints its ID; `countersign status [<id> [--wait [<seconds>]]]` prints its state as JSON, without an ID the plans of the last 7 days. `--wait` waits 540 seconds by default, `0` until the decision. Exit codes with an ID: 0 done, 1 unknown, 10 open, 11 failed, 12 closed; a plan still pending after 24 hours counts as closed;
@@ -36,7 +36,8 @@ Maturity: `v0`, best-effort support.
   - a secret appears on the alternate screen of the terminal until you press a key. The session learns only that the plan is done; of a failed step it gets the command, exit code and masked error text;
   - a `.env` file is written only where your config allows it, and not when Git tracks it or does not ignore it. The review names the file, each key with its source or text, and how many lines are replaced, added and kept. All values are read before the file is touched, and it is replaced at once, with mode `0600`; when anything fails or the file changed after the review, it stays as it was. The session learns path, key names and result;
   - a secret of several lines, such as a private key in a note, is written to a file of its own under the same rules, with its own list of allowed paths. The whole file is replaced; the review says whether it is new or how large it is now;
-  - `audit.jsonl` in `~/.local/state/countersign` and the system journal (`logger -t countersign`) record every start, decision, shown or written secret and lock, with plan ID, hash, reference and path, never a value, literal, title, reason or comment;
+  - of an existing login a session can have the name, username, URLs and text fields changed, never a password, TOTP, note or hidden field. The review shows the old and the new value; an entry that changed since the session looked at it is left alone. All else that `bw` shows of the entry goes back as it was read;
+  - `audit.jsonl` in `~/.local/state/countersign` and the system journal (`logger -t countersign`) record every start, decision, shown or written secret, changed entry and lock, with plan ID, hash, reference and path, never a value, literal, change, title, reason or comment;
   - it shows every `bw` and Git command it runs, with its errors and exit code; secret output and the session key are masked;
   - limits:
     - it protects against a careless agent, not against a hostile process of the same user;
@@ -46,6 +47,9 @@ Maturity: `v0`, best-effort support.
     - control characters in a secret are shown as `?`, and a line below it says so;
     - a written file holds the values as plain text, and whatever runs as you can read it, a session too;
     - the old value of a replaced key, or the old content of a replaced key file, is lost, `countersign` keeps no copy;
+    - Bitwarden keeps no old name, username, URL or text field: what a plan replaces or removes is only in the review;
+    - `bw edit` does not carry over everything: the setting "autofill on page load" of the login falls back to your default, and what an older `bw` does not know can be lost. `bw` does not show either, so `countersign` cannot tell; update `bw` first;
+    - when `bw edit` fails or is stopped after its minute, look at the entry: the change can have reached Bitwarden all the same;
     - after `kill -9` or a power cut during a write a temporary file with the values can stay beside the target, such as `key.AbC123.pem` or `.env.AbC123.plan`; ignore it in Git too, for example with `.env.*` and `*.pem`;
     - an existing target over 16 KiB or with a NUL byte is refused;
     - a target is replaced, not changed: mode, owner and hard links of the old file are not kept;
@@ -116,7 +120,7 @@ The agent does not get it.
 Apply? [y/N/r(eject with comment)]
 ```
 
-A plan is closed without a question when its entry or field is gone (`stale`), Bitwarden cannot be read or a target file cannot be written (`not-ready`), it was changed after `submit` (`invalid`) or is over 24 hours old (`expired`); one that was running when `serve` ended is closed as `interrupted`. At its start `serve` deletes plans and their states older than 7 days.
+A plan is closed without a question when its entry or field is gone or its entry changed (`stale`), Bitwarden cannot be read, a target file cannot be written or a change does not fit its entry (`not-ready`), it was changed after `submit` (`invalid`) or is over 24 hours old (`expired`); one that was running when `serve` ended is closed as `interrupted`. At its start `serve` deletes plans and their states older than 7 days.
 
 A plan has 1 to 50 steps. The step type `bw-show` names one `password`, `totp` (the current code, not the seed; Bitwarden may ask for a premium account), `notes` or `field:<name>` of an entry:
 
@@ -177,7 +181,57 @@ The agent learns only the path, but all that runs as you can read a file.
 
 The value is written as it is, with exactly one line break at the end. Windows line breaks are kept, and the terminal says so. A blank value or one with a control character other than line breaks and tabs fails the step.
 
-`title` has up to 120 characters, the optional `reason` up to 200; a step `id` starts with a lower-case letter and has up to 31 of `a-z`, `0-9` and `_`. Refused: unknown and duplicate keys, anchors, aliases, tags, several documents, control and invisible characters, plan files over 64 KiB. A literal may have 1000 characters, a `.env` file to change 16 KiB.
+The step type `bw-edit` changes the non-secret fields of one existing login: name, username, URLs and visible text fields:
+
+```yaml
+version: 1
+title: Follow the new address of example
+reason: The provider moved its web mail
+steps:
+  - id: mail
+    op: bw-edit
+    target: bw:00000000-0000-4000-8000-000000000001
+    rev: 2026-01-02T00:00:00.000Z
+    uris:
+      replace: {"https://mail.example.com/": "https://mail.example.org"}
+  - id: account
+    op: bw-edit
+    target: bw:00000000-0000-4000-8000-000000000002
+    rev: 2026-01-03T00:00:00.000Z
+    username: alice@example.org
+    uris:
+      add: ["https://login.example.org"]
+      remove: ["https://login.example.com"]
+    fields:
+      set: {mfa: totp}
+      add: {owner: alice}
+```
+
+```text
+Changes Bitwarden "Mail/Example mail":
+  URL: "https://mail.example.com/" -> "https://mail.example.org"
+Changes Bitwarden "Mail/Example account":
+  username: "alice@example.com" -> "alice@example.org"
+  URL removed: "https://login.example.com"
+  URL added: "https://login.example.org"
+  field "mfa": "none" -> "totp"
+  field "owner" added: "alice"
+Warnings of all steps:
+  ! "Autofill on page load", if set in a changed login, falls back to your default
+New URLs, where Bitwarden fills in the password:
+  "https://mail.example.org" in Bitwarden "Mail/Example mail"
+  "https://login.example.org" in Bitwarden "Mail/Example account"
+Apply? [y/N/r(eject with comment)]
+```
+
+- `rev` is the `revision` that `countersign bw show` prints. If it is another one at the review or right before the write, the plan is closed as `stale` and the entry is not written; earlier steps stay done.
+- At least one of `name`, `username`, `uris` and `fields`; one step per entry. All changes of a step are written at once.
+- `uris`: `replace` (old: new), `remove` and `add`. An old URL is named exactly as it is and must be there once. A replaced URL keeps its place and its match rule, and the review names a rule that is set. A new URL has a scheme, a host and no login, query or fragment. Bitwarden fills in the password where it points, so the review repeats all new URLs right above the question.
+- The review marks with `!` a new URL that is not `https` or has a Punycode name (`xn--`), and new texts with characters outside ASCII, which can be lookalikes. It repeats these warnings above the question too.
+- `fields`: `set` changes a text field that is there once, `add` makes a new one. Hidden, boolean and linked fields are refused.
+- A change that changes nothing is refused, and so are entries that are no login.
+
+`title` has up to 120 characters, the optional `reason` up to 200; a step `id` starts with a lower-case letter and has up to 31 of `a-z`, `0-9` and `_`. Refused: unknown and duplicate keys, anchors, aliases, tags, several documents, control and invisible characters, plan files over 64 KiB. A literal and each text of `bw-edit` may have 1000 characters, a `.env` file to change 16 KiB.
 
 ## Support
 
