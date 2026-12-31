@@ -69,6 +69,25 @@ esac
 
 [[ $status == unlocked && ${BW_SESSION:-} == CANARY-SESSION ]] || fail 'Vault is locked.'
 case $* in
+  # Like the real one: takes the entry in base64, here only from stdin, and prints all of it.
+  'edit item '*)
+    (($# == 3)) || fail 'Fake bw: the entry is an argument'
+    jq -e --arg id "$3" '.items[] | select(.id == $id)' "$FAKE_BW_DB" >/dev/null || fail 'Not found.'
+    item=$(cat)
+    [[ $item ]] || fail 'The entry was not provided.'
+    item=$(base64 -d <<<"$item" 2>/dev/null | jq -ces 'select(length == 1)[0] | objects' 2>/dev/null) ||
+      fail 'Error parsing the encoded request data.'
+    # The server compares the revision that was read before.
+    jq -e --arg id "$3" --slurpfile item <(printf %s "$item") \
+      '.items[] | select(.id == $id) | .deletedDate or .revisionDate == $item[0].revisionDate' "$FAKE_BW_DB" >/dev/null ||
+      fail 'The item cannot be saved because it is out of date. To edit this item, first sync your vault, or log out and back in.'
+    db=$(jq --arg id "$3" --arg now "$(date -u +%FT%T.%3NZ)" --slurpfile item <(printf %s "$item") '
+      (.items[] | select(.id == $id)) |= if .deletedDate then error("deleted")
+        else $item[0] + {id, type, folderId, revisionDate: $now} end' "$FAKE_BW_DB" 2>/dev/null) ||
+      fail 'You may not edit a deleted item. Use the restore command first.'
+    printf '%s\n' "$db" >"$FAKE_BW_DB"
+    jq -c --arg id "$3" '.items[] | select(.id == $id)' "$FAKE_BW_DB"
+    ;;
   sync) echo 'Syncing complete.' ;;
   'list items') jq -c '[.items[] | select(.deletedDate == null)]' "$FAKE_BW_DB" ;;
   'list folders') jq -c '.folders + [{id: "", name: "No Folder"}]' "$FAKE_BW_DB" ;;

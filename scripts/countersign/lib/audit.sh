@@ -17,7 +17,7 @@ audit() {
       | {seq: $seq, ts: (now | floor | todate), event: $event, actor: (if $event == "opened" then "agent" else "human" end)}
       + if $plan then $plan | {plan: .id, sha256} else {} end
       + if $event == "opened" then $plan | {submitted, claimed} elif $event == "closed" then $plan | {reason} else {} end
-      + if $step then $step | {step: .id, op, refs: [.from // .values[].from | values]} + if .path then {path} else {} end else {} end
+      + if $step then $step | {step: .id, op, refs: [.from, .target, .values[]?.from | values]} + if .path then {path} else {} end else {} end
       + if $result != "" then {$result} else {} end') ||
     ! { printf '%s\n' "$line" >>"$STATE/audit.jsonl"; } 2>/dev/null; then
     say 'The audit log cannot be written.'

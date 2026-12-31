@@ -20,15 +20,16 @@ mask_session() {
   done
 }
 
-# Leaves a masked copy of stderr in spool/work/err.
+# Leaves a masked copy of stderr in spool/work/err. Only `edit` reads stdin.
 bw_run() {
   local +x out
   local rc=0
   say "\$ bw $*"
   out=$({
+    [[ $1 == edit ]] || exec </dev/null
     # setsid: Ctrl-C must not reach `bw lock`; Node resets ignored signals to their default.
     # So Ctrl-C cannot stop a hanging `bw` either: hence the time limit.
-    bw_env setsid --wait timeout -k 5 60 bw --nointeraction "$@" 2>&1 >&3 3>&- </dev/null |
+    bw_env setsid --wait timeout -k 5 60 bw --nointeraction "$@" 2>&1 >&3 3>&- |
       mask_session | sanitize | { tee "$STATE/spool/work/err" 2>/dev/null; } >&"$TTY_OUT"
     exit "${PIPESTATUS[0]}"
   } 3>&1) || rc=$?

@@ -1,21 +1,24 @@
 # shellcheck shell=bash
 # shellcheck disable=SC2016  # jq filters
 
-# Plan on stdin -> JSON, per step the secret it shows or writes, or for `env-write` what each key gets.
+# Plan on stdin -> JSON, per step the entry it changes or the secret it shows or writes; for `env-write` what each key gets.
 # Fails when an entry is gone or a field not set.
 plan_targets() {
   jq -c --slurpfile snapshot "$STATE/snapshot.json" "$CLEAN"'
     def short: clean | if length > 80 then .[:60] + "…" + .[-19:] else . end;
+    def entry($id): first($snapshot[0].items[] | select(.id == $id)) // error("gone");
+    def place: "Bitwarden \([.folder, .name] | map(values | short) | join("/") | tojson)";
     def target: capture("\\Abw:(?<id>[^#]+)#(?<field>.+)\\z") as $ref
-    | first($snapshot[0].items[] | select(.id == $ref.id)) // error("gone")
+    | entry($ref.id)
     | (if $ref.field | startswith("field:") then
         ([.fields[]? | select(.name == $ref.field[6:] and (.set or (.value // "") != ""))] | length) as $count
         | if $count == 0 then error("not set") else "field \($ref.field[6:] | short | tojson)" end
         + if $count > 1 then " (the first of \($count))" else "" end
       elif .[$ref.field].set then {password: "password", totp: "current TOTP code", notes: "note"}[$ref.field]
       else error("not set") end) as $what
-    | "the \($what) of Bitwarden \([.folder, .name] | map(values | short) | join("/") | tojson)";
+    | "the \($what) of \(place)";
     .steps | map(if .from then .from | target
+      elif .target then entry(.target[3:]) | place
       else .values | map_values(if .from then .from | target else "the text \(.literal | tojson), from the session" end) end)
   ' 2>/dev/null
 }
@@ -38,6 +41,7 @@ review_text() {
       ($plan.reason // empty | tojson | wrap("claimed reason: "; "  claimed reason: ")),
       ($plan.steps | to_entries[] | $targets[.key] as $target | $facts[.key] as $facts | .value
         | if .op == "bw-show" then "Shows you \($target)." | wrap(""; "    ")
+          elif .op == "bw-edit" then ("Changes \($target):" | wrap(""; "    ")), ($facts[] | wrap("  "; "    "))
           elif .op == "file-write" then
             ("Writes all of \($target) to \(.path | tojson)"
               + if $facts.new then ", a new file." else " and replaces the whole file, now \($facts.size) bytes." end | wrap(""; "    ")),
@@ -53,6 +57,14 @@ review_text() {
       (select(any($plan.steps[]; .path))
         | "The agent learns only \(if any($plan.steps[]; .values) then "path and names" else "the path" end), but all that runs as you can read a file." | wrap(""; "    ")),
       ($plan.steps | map(select(.op == "bw-show")) | length | if . == 0 then empty elif . == 1 then "The agent does not get it."
-        else "These are \(.) secrets, shown one after the other. The agent does not get them." end | wrap(""; "    "))
+        else "These are \(.) secrets, shown one after the other. The agent does not get them." end | wrap(""; "    ")),
+      # Last, as a long plan scrolls out of the window.
+      (select(any($plan.steps[]; .op == "bw-edit"))
+        | "Warnings of all steps:",
+          ($facts[] | arrays[] | select(startswith("! ")) | wrap("  "; "    ")),
+          ("! \"Autofill on page load\", if set in a changed login, falls back to your default" | wrap("  "; "    "))),
+      ([$plan.steps | to_entries[] | $targets[.key] as $target | .value.uris // {} | (.replace // {})[], .add[]?
+          | "\(tojson) in \($target)"]
+        | select(. != []) | "New URLs, where Bitwarden fills in the password:", (.[] | wrap("  "; "    ")))
   '
 }

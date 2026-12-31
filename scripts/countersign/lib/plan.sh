@@ -10,7 +10,8 @@ yaml_to_json() {
 
 # jq: the steps of a plan as they start in its state file.
 STATE_STEPS='def state_steps: .steps | map({id, op, state: "pending"}
-  + if .path then {path} else {} end + if .values then {keys: (.values | keys_unsorted)} else {} end);'
+  + if .path then {path} else {} end + if .target then {target} else {} end
+  + if .values then {keys: (.values | keys_unsorted)} else {} end);'
 
 # <file> <its name in messages>: YAML -> JSON with every scalar as text, except `version: 1`.
 yaml_read() {
@@ -45,7 +46,8 @@ plan_validate() {
     def matches($re): type == "string" and test($re);
     def size($max): length >= 1 and length <= $max;
     def unknown($known): keys - $known | .[] | "unknown key: \(.)";
-    def reference: matches("\\Abw:[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}#(password|totp|notes|field:.+)\\z");
+    def entry: "\\Abw:[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}";
+    def reference: matches(entry + "#(password|totp|notes|field:.+)\\z");
     def from_rule: "from must be bw:<id># and password, totp, notes or field:<name>";
     def value:
       if type != "object" or (keys != ["from"] and keys != ["literal"]) then "must have either from or literal"
@@ -55,11 +57,38 @@ plan_validate() {
     def path_rule:
       select(.path | matches("\\A(/(?!\\.{1,2}(/|\\z))[^/*?\\[\\]\\\\\"]+)+\\z") | not)
       | "path must be absolute, without . and .. as a part and without * ? [ ] \" and backslash";
+    def words: type == "string" and size(1000) and test("\\S");
+    def text_rule: "must be a text of 1 to 1000 characters";
+    def group($lists; $maps):
+      type == "object" and . != {} and (keys - $lists - $maps == []) and all(to_entries[];
+        .key as $key | .value | type == (if $key | IN($lists[]) then "array" else "object" end)
+          and length > 0 and all(.[], (objects | keys[]); words));
+    def uris_rule:
+      if group(["add", "remove"]; ["replace"]) | not then
+        "uris must have add or remove, each a list, or replace, a mapping of old to new"
+      else
+        [.add[]?, .replace[]?] as $new
+        | (select(any($new[]; test("\\A[a-z][a-z0-9+.-]*://([A-Za-z0-9._-]+|\\[[0-9A-Fa-f:.]+\\])(:[0-9]{1,5})?(/[A-Za-z0-9._~!$&()*+,;=:@%/-]*)?\\z") | not))
+            | "uris: a new URL must be <scheme>://<host>[:<port>][/<path>] in ASCII, without login, query and fragment"),
+          ($new + [.remove[]?, (.replace // {} | keys[])] | select(length != (unique | length))
+            | "uris: a URL is named more than once")
+      end;
     def step:
       if type != "object" then "must be a mapping"
       elif .op == "bw-show" then
         unknown(["id", "op", "from"]),
         (select(.from | reference | not) | from_rule)
+      elif .op == "bw-edit" then
+        unknown(["id", "op", "target", "rev", "name", "username", "uris", "fields"]),
+        (select(.target | matches(entry + "\\z") | not) | "target must be bw:<id>"),
+        (select(.rev | matches("\\A[0-9]{4}(-[0-9]{2}){2}T[0-9]{2}(:[0-9]{2}){2}[.][0-9]{3}Z\\z") | not)
+          | "rev must be the revision that `countersign bw show` prints"),
+        (select(has("name") or has("username") or has("uris") or has("fields") | not) | "must change name, username, uris or fields"),
+        (select(has("name") and (.name | words | not)) | "name \(text_rule)"),
+        (select(has("username") and (.username | words | not)) | "username \(text_rule)"),
+        (select(has("uris")) | .uris | uris_rule),
+        (select(has("fields") and (.fields | group([]; ["set", "add"]) | not))
+          | "fields must have set or add, each a mapping of names to texts of 1 to 1000 characters")
       elif .op == "env-write" then
         unknown(["id", "op", "path", "values"]),
         path_rule,
@@ -72,7 +101,7 @@ plan_validate() {
         unknown(["id", "op", "path", "from"]),
         path_rule,
         (select(.from | reference | not) | from_rule)
-      else "unknown op" end,
+      else "unknown op, must be bw-edit, bw-show, env-write or file-write" end,
       (objects | select(.id | matches("\\A[a-z][a-z0-9_]{0,30}\\z") | not) | "id must match ^[a-z][a-z0-9_]{0,30}$");
     def rules:
       if type != "object" then "the plan must be a mapping"
@@ -85,6 +114,7 @@ plan_validate() {
         if .steps | type == "array" and size(50) then
           (.steps | to_entries[] | "step \(.key + 1): " + (.value | step)),
           (.steps | map(objects.id | strings) | group_by(.)[] | select(length > 1) | "id \(.[0]): used more than once"),
+          (.steps | map(objects.target | strings) | group_by(.)[] | select(length > 1) | "target \(.[0]): used more than once"),
           (.steps | map(objects.path | strings) | group_by(.)[] | select(length > 1) | "path \(.[0]): used more than once")
         else "steps: must be a list of 1 to 50" end
       end;

@@ -1,5 +1,8 @@
 # shellcheck shell=bash
 
+# jq: a URL without login and query, which can hold a password or token.
+URL='def url: sub("^(?<scheme>[^/?#]*//)[^/?#]*@"; .scheme) | split("?")[0] // "" | split("#")[0] // "";'
+
 snapshot_delete() {
   rm -f "$STATE/snapshot.json" "$STATE/snapshot.tmp"
 }
@@ -10,12 +13,10 @@ snapshot_build() {
   bw_run sync >/dev/null || return 1
   # Signals ignored: else a closed terminal ends this subshell but not `bw`, which would outlive the lock.
   # The error messages of jq can quote its input.
-  { trap '' HUP INT QUIT TERM; bw_run list folders && bw_run list items; } | jq -nc '
+  { trap '' HUP INT QUIT TERM; bw_run list folders && bw_run list items; } | jq -nc "$URL"'
     def text: strings // null;
     def set: . != null and . != "";
     def secret: {secret: true, set: set};
-    # Without login and query, which can hold a password or token.
-    def url: sub("^(?<scheme>[^/?#]*//)[^/?#]*@"; .scheme) | split("?")[0] // "" | split("#")[0] // "";
     def field:
       ({"0": "text", "1": "hidden", "2": "boolean", "3": "linked"}[.type | tostring] // "other") as $type
       | {name: (.name | text), type: $type}
@@ -34,6 +35,14 @@ snapshot_build() {
     | {folders: $folders, items: [input[] | item($folders)]}
   ' >"$STATE/snapshot.tmp" 2>/dev/null || return 1
   mv "$STATE/snapshot.tmp" "$STATE/snapshot.json"
+}
+
+snapshot_refresh() {
+  snapshot_build || {
+    snapshot_delete
+    say 'Bitwarden cannot be read: no list for sessions until the next plan or a restart.'
+    return 1
+  }
 }
 
 # ls [<folder>] | find <text> | show <ref>

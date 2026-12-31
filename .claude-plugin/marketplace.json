@@ -8,7 +8,7 @@
     {
       "name": "countersign",
       "source": "./plugins/countersign",
-      "description": "Countersign: look up Bitwarden entries without seeing a secret; the user can have one shown or written to a .env or key file after their approval."
+      "description": "Countersign: look up Bitwarden entries without seeing a secret; the user can have one shown or written to a .env or key file, or the non-secret fields of a login changed, after their approval."
     },
     {
       "name": "finance",
