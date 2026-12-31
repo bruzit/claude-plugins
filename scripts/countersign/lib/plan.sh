@@ -64,13 +64,15 @@ plan_validate() {
         .key as $key | .value | type == (if $key | IN($lists[]) then "array" else "object" end)
           and length > 0 and all(.[], (objects | keys[]); words));
     def uris_rule:
-      if group(["add", "remove"]; ["replace"]) | not then
-        "uris must have add or remove, each a list, or replace, a mapping of old to new"
+      if group(["add", "remove"]; ["replace", "match"]) | not then
+        "uris must have add or remove, each a list, or replace or match, each a mapping"
       else
         [.add[]?, .replace[]?] as $new
         | (select(any($new[]; test("\\A[a-z][a-z0-9+.-]*://([A-Za-z0-9._-]+|\\[[0-9A-Fa-f:.]+\\])(:[0-9]{1,5})?(/[A-Za-z0-9._~!$&()*+,;=:@%/-]*)?\\z") | not))
             | "uris: a new URL must be <scheme>://<host>[:<port>][/<path>] in ASCII, without login, query and fragment"),
-          ($new + [.remove[]?, (.replace // {} | keys[])] | select(length != (unique | length))
+          (select(any(.match[]?; IN("default", "base domain", "host", "exact", "never") | not))
+            | "uris: match must be default, base domain, host, exact or never"),
+          ($new + [.remove[]?, (.replace, .match | objects | keys[])] | select(length != (unique | length))
             | "uris: a URL is named more than once")
       end;
     def step:

@@ -1,6 +1,6 @@
 ---
 name: countersign
-description: Look up entries, folders, usernames, URLs and fields in the user's Bitwarden vault without seeing a secret value, through the `countersign` command the user installed. Also has a secret shown to the user in their own terminal, or written to a `.env` file or a key file, or the name, username, URLs or text fields of a login changed, after they approve it there. Use when a task needs to know what is in Bitwarden, where a credential is kept, whether an entry has a password, TOTP or note, or the reference of an entry, when the user asks to see a password, TOTP code, note or field from Bitwarden, when a `.env` file needs a secret, when a private key or another secret of several lines has to be in a file, when a login in Bitwarden needs another name, username, URL or text field, and before any thought of calling `bw`. It never gives a secret to the session and cannot change one, nor create, move or delete an entry.
+description: Look up entries, folders, usernames, URLs and fields in the user's Bitwarden vault without seeing a secret value, through the `countersign` command the user installed. Also has a secret shown to the user in their own terminal, or written to a `.env` file or a key file, or the name, username, URLs, their match detection or text fields of a login changed, after they approve it there. Use when a task needs to know what is in Bitwarden, where a credential is kept, whether an entry has a password, TOTP or note, or the reference of an entry, when the user asks to see a password, TOTP code, note or field from Bitwarden, when a `.env` file needs a secret, when a private key or another secret of several lines has to be in a file, when a login in Bitwarden needs another name, username, URL, match detection or text field, for example because it is offered on the wrong page, and before any thought of calling `bw`. It never gives a secret to the session and cannot change one, nor create, move or delete an entry.
 ---
 
 # Read the structure of Bitwarden
@@ -102,7 +102,7 @@ steps:
 
 ## Change a login
 
-When the name, username, URLs or a text field of an existing login need a change, propose `bw-edit`. Read each entry with `countersign bw show` first, then submit and wait as above, with one step per entry that holds all its changes:
+When the name, username, URLs, their match detection or a text field of an existing login need a change, propose `bw-edit`. Read each entry with `countersign bw show` first, then submit and wait as above, with one step per entry that holds all its changes:
 
 ```yaml
 version: 1
@@ -132,6 +132,7 @@ steps:
 - Name only what changes: `name`, `username`, `uris`, `fields`. A value that is already so is refused.
 - `uris` `replace` and `remove` name the old URL exactly as `show` prints it, a slash at the end included. If `comment` says that it has a login, query or fragment, only the user can change it.
 - A new URL decides where Bitwarden fills in the password: take it from the user or the provider's own documentation, never guess it, and use `https`. It has no login, query or fragment.
+- `uris` `match` sets on which pages Bitwarden offers the password for a URL that is there: `match: {"https://mail.example.com": host}`. Values: `default` (the user's own setting), `base domain`, `host`, `exact`, `never`. The current ones are in `uri_match` of `show`, in the order of `uris`; `starts with` and `regular expression` can only be read. Not in one step with `replace` or `remove` of the same URL, and not for a URL the step adds.
 - `fields` `set` is for a text field that is there, `add` for a new one. These fields are visible to every session: never put a secret in one, or in a name, username or URL.
 - Password, TOTP, note, hidden, boolean and linked fields cannot be changed: ask the user to do it in Bitwarden.
 - `closed`, `stale` with steps that are `done` in `steps`: these stay done, leave them out of the new plan.

@@ -3,6 +3,10 @@
 # jq: a URL without login and query, which can hold a password or token.
 URL='def url: sub("^(?<scheme>[^/?#]*//)[^/?#]*@"; .scheme) | split("?")[0] // "" | split("#")[0] // "";'
 
+# jq: the match detection of a URL. Without a number the default of the user applies.
+MATCH='def match_name: if . == null then "default" else {"0": "base domain", "1": "host", "2": "starts with", "3": "exact",
+  "4": "regular expression", "5": "never"}[tostring] // "unknown" end;'
+
 snapshot_delete() {
   rm -f "$STATE/snapshot.json" "$STATE/snapshot.tmp"
 }
@@ -13,7 +17,7 @@ snapshot_build() {
   bw_run sync >/dev/null || return 1
   # Signals ignored: else a closed terminal ends this subshell but not `bw`, which would outlive the lock.
   # The error messages of jq can quote its input.
-  { trap '' HUP INT QUIT TERM; bw_run list folders && bw_run list items; } | jq -nc "$URL"'
+  { trap '' HUP INT QUIT TERM; bw_run list folders && bw_run list items; } | jq -nc "$URL$MATCH"'
     def text: strings // null;
     def set: . != null and . != "";
     def secret: {secret: true, set: set};
@@ -28,7 +32,7 @@ snapshot_build() {
       | {id: (.id | text), type: $type, name: (.name | text), folder_id: $folder,
           folder: (first($folders[] | select(.id == $folder).name) // null), revision: (.revisionDate | text)}
       + if $type == "login" then {username: (.login.username | text), uris: [.login.uris[]?.uri | strings | url],
-          password: (.login.password | secret), totp: (.login.totp | secret)} else {} end
+          uri_match: [.login.uris[]? | select(.uri | type == "string") | .match | match_name], password: (.login.password | secret), totp: (.login.totp | secret)} else {} end
       + if $type == "login" or $type == "note" then {notes: (.notes | secret), fields: [.fields[]? | field]} else {} end;
 
     [input[] | select((.id // "") != "") | {id: (.id | text), name: (.name | text)}] as $folders
