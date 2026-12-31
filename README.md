@@ -28,15 +28,15 @@ Maturity: `v0`, best-effort support.
   - names what is lost in every row that removes something; if it exists nowhere else, that row needs its own yes;
   - checks again afterwards, then says "Safe to close" or what is still open, and prints the command that ends the session; it does not end it itself.
 - Method and limits: [`plugins/session/skills/close/SKILL.md`](plugins/session/skills/close/SKILL.md). Only the text of the skill holds it to these rules, nothing enforces them.
-- Script [`countersign`](scripts/countersign), not a plugin: work with Bitwarden secrets that a session may prepare but never see. This version unlocks the vault, lists its structure, and, after your approval, shows you a secret a session asked for, writes it to a `.env` file or a file of its own, such as a private key, or changes the name, username, URLs and text fields of a login:
+- Script [`countersign`](scripts/countersign), not a plugin: work with Bitwarden secrets that a session may prepare but never see. This version unlocks the vault, lists its structure, and, after your approval, shows you a secret a session asked for, writes it to a `.env` file or a file of its own, such as a private key, or changes the name, username, URLs with their match detection, and text fields of a login:
   - `countersign serve` runs in your own terminal, unlocks Bitwarden there and keeps the session key in its memory; `q`, end of input, Ctrl-C or closing the terminal locks the vault;
-  - `countersign bw ls [<folder>]`, `bw find <text>` and `bw show <ref>` work in a session while `serve` runs. They print folders, names, usernames, URLs without login and query, field names, text and boolean fields; of a password, TOTP, note, hidden or other field only whether it is set; of a card, identity or SSH key only name and folder;
+  - `countersign bw ls [<folder>]`, `bw find <text>` and `bw show <ref>` work in a session while `serve` runs. They print folders, names, usernames, URLs without login and query, the match detection of each URL, field names, text and boolean fields; of a password, TOTP, note, hidden or other field only whether it is set; of a card, identity or SSH key only name and folder;
   - `countersign submit <file>` checks a plan, stores it in `~/.local/state/countersign/spool` and prints its ID; `countersign status [<id> [--wait [<seconds>]]]` prints its state as JSON, without an ID the plans of the last 7 days. `--wait` waits 540 seconds by default, `0` until the decision. Exit codes with an ID: 0 done, 1 unknown, 10 open, 11 failed, 12 closed; a plan still pending after 24 hours counts as closed;
   - `serve` offers each waiting plan for review, the oldest first. It reads Bitwarden again, says in its own words what the plan does and asks `Apply?`: `y` runs it, `r` rejects it with a comment for the session, anything else leaves it waiting, and `l` shows waiting plans again. Title, reason and origin are marked as claimed by the session. What you typed before the question is thrown away;
   - a secret appears on the alternate screen of the terminal until you press a key. The session learns only that the plan is done; of a failed step it gets the command, exit code and masked error text;
   - a `.env` file is written only where your config allows it, and not when Git tracks it or does not ignore it. The review names the file, each key with its source or text, and how many lines are replaced, added and kept. All values are read before the file is touched, and it is replaced at once, with mode `0600`; when anything fails or the file changed after the review, it stays as it was. The session learns path, key names and result;
   - a secret of several lines, such as a private key in a note, is written to a file of its own under the same rules, with its own list of allowed paths. The whole file is replaced; the review says whether it is new or how large it is now;
-  - of an existing login a session can have the name, username, URLs and text fields changed, never a password, TOTP, note or hidden field. The review shows the old and the new value; an entry that changed since the session looked at it is left alone. All else that `bw` shows of the entry goes back as it was read;
+  - of an existing login a session can have the name, username, URLs, their match detection and text fields changed, never a password, TOTP, note or hidden field. The review shows the old and the new value; an entry that changed since the session looked at it is left alone. All else that `bw` shows of the entry goes back as it was read;
   - `audit.jsonl` in `~/.local/state/countersign` and the system journal (`logger -t countersign`) record every start, decision, shown or written secret, changed entry and lock, with plan ID, hash, reference and path, never a value, literal, change, title, reason or comment;
   - it shows every `bw` and Git command it runs, with its errors and exit code; secret output and the session key are masked;
   - limits:
@@ -181,7 +181,7 @@ The agent learns only the path, but all that runs as you can read a file.
 
 The value is written as it is, with exactly one line break at the end. Windows line breaks are kept, and the terminal says so. A blank value or one with a control character other than line breaks and tabs fails the step.
 
-The step type `bw-edit` changes the non-secret fields of one existing login: name, username, URLs and visible text fields:
+The step type `bw-edit` changes the non-secret fields of one existing login: name, username, URLs with their match detection, and visible text fields:
 
 ```yaml
 version: 1
@@ -227,7 +227,24 @@ Apply? [y/N/r(eject with comment)]
 - `rev` is the `revision` that `countersign bw show` prints. If it is another one at the review or right before the write, the plan is closed as `stale` and the entry is not written; earlier steps stay done.
 - At least one of `name`, `username`, `uris` and `fields`; one step per entry. All changes of a step are written at once.
 - `uris`: `replace` (old: new), `remove` and `add`. An old URL is named exactly as it is and must be there once. A replaced URL keeps its place and its match rule, and the review names a rule that is set. A new URL has a scheme, a host and no login, query or fragment. Bitwarden fills in the password where it points, so the review repeats all new URLs right above the question.
-- The review marks with `!` a new URL that is not `https` or has a Punycode name (`xn--`), and new texts with characters outside ASCII, which can be lookalikes. It repeats these warnings above the question too.
+- `uris`: `match` sets on which pages Bitwarden offers the password ([match detection](https://bitwarden.com/help/uri-match-detection/)) for a URL that the entry has and the step does not change otherwise: `default` (your own setting in Bitwarden), `base domain`, `host`, `exact` or `never`. `countersign bw show` prints the current ones as `uri_match`, in the order of `uris`. `starts with` and `regular expression` are shown but cannot be set: both can match pages of another host. One step more, for example:
+
+  ```yaml
+    - id: host
+      op: bw-edit
+      target: bw:00000000-0000-4000-8000-000000000001
+      rev: 2026-01-02T00:00:00.000Z
+      uris:
+        match: {"https://mail.example.com": host}
+  ```
+
+  ```text
+    match of URL "https://mail.example.com": default (your setting) -> host
+  Warnings of all steps:
+    ! "https://mail.example.com" can be filled in on more pages if your default is never, exact or starts with: match host
+  ```
+
+- The review marks with `!` a match that can fill in the password on more pages than before, a new URL that is not `https` or has a Punycode name (`xn--`), and new texts with characters outside ASCII, which can be lookalikes. It repeats these warnings above the question too.
 - `fields`: `set` changes a text field that is there once, `add` makes a new one. Hidden, boolean and linked fields are refused.
 - A change that changes nothing is refused, and so are entries that are no login.
 

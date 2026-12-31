@@ -5,7 +5,7 @@
 # shellcheck disable=SC2016
 EDIT='
   ($step.uris.replace // {}) as $replace | ($step.uris.remove // []) as $remove | ($step.uris.add // []) as $add
-  | ($step.fields.set // {}) as $set | ($step.fields.add // {}) as $new
+  | ($step.uris.match // {}) as $match | ($step.fields.set // {}) as $set | ($step.fields.add // {}) as $new
   | def uris($uri): [.login.uris[]? | select(.uri == $uri)];
     def fields($name): [.fields[]? | select(.name == $name)];
     def shown: if . == null or . == "" then "none" else clean | tojson end;
@@ -13,8 +13,8 @@ EDIT='
       (select(.type != 1) | "the entry is not a login"),
       (select($step.name == .name) | "name is already so"),
       (select($step.username != null and $step.username == .login.username) | "username is already so"),
-      ((($replace | keys_unsorted[]), $remove[]) as $old | (uris($old) | length) as $count
-        | if $count == 1 then empty
+      ((($replace, $match | keys_unsorted[]), $remove[]) as $old | (uris($old) | length) as $count
+        | if $count == 1 then select($match[$old] == (uris($old)[0].match | match_name)) | "match is already so: \($old)"
           elif $count > 1 then "the entry has this URL \($count) times: \($old)"
           elif any(.login.uris[]?.uri | strings; url == $old) then
             "this URL has a login, query or fragment that the list leaves out, only the user can change it: \($old)"
@@ -30,16 +30,26 @@ EDIT='
     def warnings:
       (select(startswith("https://") | not) | "! \(tojson) is not https"),
       (select(test("//([^/]*[.])?xn--"; "i")) | "! \(tojson) has a name in Punycode (xn--), which can be a lookalike");
+    # From narrow to wide. How wide `regular expression` is, nobody can tell.
+    def widening($uri; $from; $to):
+      ["never", "exact", "starts with", "host", "base domain"] as $order | ($order | index($to)) as $rank
+      | "! \($uri | tojson) can be filled in on more pages" as $text
+      | if $to == "default" then "\($text): match by your default setting instead of \($from)"
+        elif $from == "default" then
+          select($rank > 0) | "\($text) if your default is \($order[:$rank] | join(", ") | sub(", (?<last>[^,]+)$"; " or \(.last)")): match \($to)"
+        else select($rank > ($order | index($from) // 0)) | "\($text): match \($to) instead of \($from)" end;
     def foreign: strings | select(test("[^\\x00-\\x7F]"));
     def review:
       (select($step.name) | "name: \(.name | shown) -> \($step.name | tojson)"),
       (select($step.username) | "username: \(.login.username | shown) -> \($step.username | tojson)"),
       (($replace | to_entries[]) as {key: $old, value: $uri}
         | "URL: \($old | tojson) -> \($uri | tojson)",
-          (uris($old)[0].match | values
-            | ["base domain", "host", "starts with", "exact", "regular expression", "never"][.] // "unknown"
+          (uris($old)[0].match | match_name | select(. != "default")
             | "! \($uri | tojson) keeps the match rule of the old URL: \(.)"),
           ($uri | warnings)),
+      (($match | to_entries[]) as {key: $uri, value: $to} | uris($uri)[0].match | match_name as $from
+        | ([$from, $to] | map(if . == "default" then "default (your setting)" else . end)
+            | "match of URL \($uri | tojson): \(.[0]) -> \(.[1])"), widening($uri; $from; $to)),
       ($remove[] | "URL removed: \(tojson)"),
       ($add[] | "URL added: \(tojson)", warnings),
       (($set | to_entries[]) as {key: $name, value: $text}
@@ -54,7 +64,9 @@ EDIT='
       | if $step.username then .login.username = $step.username else . end
       | if $step.uris then
           .login.uris = [(.login.uris[]? | select(.uri | IN($remove[]) | not)
-              | if .uri | type == "string" and $replace[.] != null then .uri = $replace[.uri] else . end),
+              | if .uri | type == "string" and $replace[.] != null then .uri = $replace[.uri] else . end
+              | if .uri | type == "string" and $match[.] != null then
+                  .match = {"base domain": 0, host: 1, exact: 3, never: 5}[$match[.uri]] else . end),
             ($add[] | {match: null, uri: .})]
         else . end
       | if $set != {} then
@@ -77,7 +89,7 @@ bw_edit_read() {
   # Signals ignored, as in snapshot_build.
   VALUE=$(
     trap '' HUP INT QUIT TERM
-    bw_run get item "$id" | jq -rsc --arg form "$1" --argjson step "$2" "$CLEAN$URL$EDIT" 2>/dev/null
+    bw_run get item "$id" | jq -rsc --arg form "$1" --argjson step "$2" "$CLEAN$URL$MATCH$EDIT" 2>/dev/null
     stages=("${PIPESTATUS[@]}")
     # What a killed `jq` left could be half an entry.
     [[ ${stages[1]} == 0 ]] || printf '\nbroken'

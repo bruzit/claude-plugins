@@ -30,9 +30,9 @@ assert_no_snapshot() {
 @test "hidden field, password, totp and notes show only set" {
   start_unlocked
   show 1
-  assert_output '{"id":"'$ID'1","type":"login","name":"NAS admin","folder_id":"'$ID'a","folder":"Infra","revision":"2026-01-02T00:00:00.000Z","username":"alice","uris":["https://example.com"],"password":{"secret":true,"set":true},"totp":{"secret":true,"set":true},"notes":{"secret":true,"set":true},"fields":[{"name":"port","type":"text","value":"443"},{"name":"pin","type":"hidden","value":null,"set":true},{"name":"shared","type":"boolean","value":"true"},{"name":"link","type":"linked","value":null,"set":false}]}'
+  assert_output '{"id":"'$ID'1","type":"login","name":"NAS admin","folder_id":"'$ID'a","folder":"Infra","revision":"2026-01-02T00:00:00.000Z","username":"alice","uris":["https://example.com"],"uri_match":["default"],"password":{"secret":true,"set":true},"totp":{"secret":true,"set":true},"notes":{"secret":true,"set":true},"fields":[{"name":"port","type":"text","value":"443"},{"name":"pin","type":"hidden","value":null,"set":true},{"name":"shared","type":"boolean","value":"true"},{"name":"link","type":"linked","value":null,"set":false}]}'
   show 3
-  assert_output '{"id":"'$ID'3","type":"login","name":"Router","folder_id":"'$ID'c","folder":"Home","revision":null,"username":null,"uris":[],"password":{"secret":true,"set":false},"totp":{"secret":true,"set":false},"notes":{"secret":true,"set":false},"fields":[]}'
+  assert_output '{"id":"'$ID'3","type":"login","name":"Router","folder_id":"'$ID'c","folder":"Home","revision":null,"username":null,"uris":[],"uri_match":[],"password":{"secret":true,"set":false},"totp":{"secret":true,"set":false},"notes":{"secret":true,"set":false},"fields":[]}'
   show 4
   assert_output '{"id":"'$ID'4","type":"note","name":"Note","folder_id":"'$ID'c","folder":"Home","revision":null,"notes":{"secret":true,"set":true},"fields":[{"name":"empty","type":"hidden","value":null,"set":false}]}'
   assert_no_canary
@@ -129,6 +129,15 @@ EOF
   start_unlocked
   show 1
   assert_output --partial '"uris":["https://example.com:8443/a","https://example.com","https://example.com/@bob","example.com","","androidapp://com.example"]'
+  assert_no_canary
+}
+
+@test "match detection of each URL is shown by name, an unknown one without its value" {
+  edit_db '.items[0].login.uris = ([null, 0, 1, 2, 3, 4, 5, 6, "CANARY-1", {a: "CANARY-1"}] | map({match: ., uri: "https://example.com"}))
+    | .items[0].login.uris[1:1] = [{match: 1, uri: null}]'
+  start_unlocked
+  show 1
+  assert_output --partial '"uri_match":["default","base domain","host","starts with","exact","regular expression","never","unknown","unknown","unknown"]'
   assert_no_canary
 }
 

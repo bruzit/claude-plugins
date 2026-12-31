@@ -155,6 +155,69 @@ Apply?'
   assert_no_canary
 }
 
+@test "sets the match of one URL and nothing else, in two entries" {
+  local first second
+  edit_db ".items[0].login.uris = [{match: 3, uri: \"https://a.example.com\"}, {match: null, uri: \"https://example.com\"}, {uri: \"https://b.example.com\"}]
+    | .items[1] |= (.revisionDate = \"$REV\" | .login.uris = [{uri: \"https://example.com\"}])"
+  first=$(entry "$REF" 'del(.revisionDate) | .login.uris[1].match = 1')
+  second=$(entry "$OTHER" 'del(.revisionDate) | .login.uris[0].match = 1')
+  edit_plan 'uris: {match: {"https://example.com": host}}'
+  edit_step "$OTHER" 'uris: {match: {"https://example.com": host}}'
+  submit_file
+  start_unlocked
+  wait_for_tty 'Apply?'
+  run unwrapped
+  assert_output --partial 'Changes Bitwarden "Infra/NAS admin":
+  match of URL "https://example.com": default (your setting) -> host
+'
+  refute_output --partial 'New URLs'
+  tty_feed y
+  wait_for_state 'done'
+  assert_equal "$(entry "$REF" 'del(.revisionDate)')" "$first"
+  assert_equal "$(entry "$OTHER" 'del(.revisionDate)')" "$second"
+  run_logged countersign bw show "bw:$REF"
+  run jq -c '[.uris, .uri_match]' <<<"$output"
+  assert_output '[["https://a.example.com","https://example.com","https://b.example.com"],["exact","host","default"]]'
+  assert_no_canary
+}
+
+@test "every match: number stored, and a warning only where more pages can match" {
+  local n pair='' urls='' expected=() old=(null null null null 0 0 1 1 1 2 2 3 3 4 4 5 5 5)
+  local new=('base domain' host exact never default host default 'base domain' exact host exact host never host never default exact host)
+  local number=(0 1 3 5 null 1 null 0 3 1 3 1 5 1 5 null 3 1)
+  for n in "${!old[@]}"; do
+    urls+="\"https://u$n.example.com\": ${new[n]}, "
+    pair+="{match: ${old[n]}, uri: \"https://u$n.example.com\"},"
+    expected+=("${number[n]}")
+  done
+  edit_db ".items[0].login.uris = [${pair%,}]"
+  edit_plan "uris: {match: {${urls%, }}}"
+  submit_file
+  start_unlocked
+  wait_for_tty 'Apply?'
+  run unwrapped
+  assert_line '  match of URL "https://u4.example.com": base domain -> default (your setting)'
+  assert_output --partial '
+Warnings of all steps:
+  ! "https://u0.example.com" can be filled in on more pages if your default is never, exact, starts with or host: match base domain
+  ! "https://u1.example.com" can be filled in on more pages if your default is never, exact or starts with: match host
+  ! "https://u2.example.com" can be filled in on more pages if your default is never: match exact
+  ! "https://u4.example.com" can be filled in on more pages: match by your default setting instead of base domain
+  ! "https://u6.example.com" can be filled in on more pages: match by your default setting instead of host
+  ! "https://u7.example.com" can be filled in on more pages: match base domain instead of host
+  ! "https://u9.example.com" can be filled in on more pages: match host instead of starts with
+  ! "https://u11.example.com" can be filled in on more pages: match host instead of exact
+  ! "https://u13.example.com" can be filled in on more pages: match host instead of regular expression
+  ! "https://u15.example.com" can be filled in on more pages: match by your default setting instead of never
+  ! "https://u16.example.com" can be filled in on more pages: match exact instead of never
+  ! "https://u17.example.com" can be filled in on more pages: match host instead of never
+  ! "Autofill on page load"'
+  tty_feed y
+  wait_for_state 'done'
+  assert_equal "$(entry "$REF" '[.login.uris[].match]')" "[$(IFS=,; echo "${expected[*]}")]"
+  assert_no_canary
+}
+
 @test "warnings and new URLs of all steps stand right above the question" {
   local n fields='' long
   long=$(printf 'é%.0s' {1..900})
@@ -272,6 +335,15 @@ refuses() {
   refuses 'uris must have' 'uris: {add: "https://example.com"}'
   refuses 'uris must have' 'uris: {replace: ["https://example.com"]}'
   refuses 'uris must have' 'uris: {match: [foo]}'
+  refuses 'uris must have' 'uris: {match: {}}'
+  refuses 'uris must have' 'uris: {match: {"https://example.com": [host]}}'
+  for key in Host 1 'starts with' 'regular expression' domain; do
+    refuses 'uris: match must be default, base domain, host, exact or never' "uris: {match: {'https://example.com': $key}}"
+  done
+  for key in 'remove: ["https://example.com"]' 'add: ["https://example.com"]' 'replace: {"https://example.com": "https://a.example.com"}' \
+    'replace: {"https://a.example.com": "https://example.com"}'; do
+    refuses 'uris: a URL is named more than once' "uris: {match: {'https://example.com': host}, $key}"
+  done
   refuses 'uris: a URL is named more than once' 'uris: {replace: {"https://example.com": "https://example.com"}}'
   refuses 'uris: a URL is named more than once' 'uris: {add: ["https://a.example.com", "https://a.example.com"]}'
   refuses 'uris: a URL is named more than once' 'uris: {add: ["https://example.com"], remove: ["https://example.com"]}'
@@ -327,6 +399,13 @@ not_ready() {
   not_ready 'this URL has a login, query or fragment that the list leaves out' 'uris: {remove: ["https://q.example.com/"]}'
   not_ready 'the entry already has the URL https://example.com' 'uris: {add: ["https://example.com"]}'
   not_ready 'the entry already has the URL https://example.com' 'uris: {replace: {"https://three.example.com": "https://example.com"}}'
+  edit_db '.items[0].login.uris += [{match: 1, uri: "https://host.example.com"}, {match: null, uri: "https://null.example.com"}]'
+  not_ready 'no such URL: https://foo.example.com' 'uris: {match: {"https://foo.example.com": host}}'
+  not_ready 'the entry has this URL 2 times' 'uris: {match: {"https://two.example.com": host}}'
+  not_ready 'this URL has a login, query or fragment that the list leaves out' 'uris: {match: {"https://q.example.com/": host}}'
+  not_ready 'match is already so: https://host.example.com' 'uris: {match: {"https://host.example.com": host}, add: ["https://a.example.com"]}'
+  not_ready 'match is already so: https://null.example.com' 'uris: {match: {"https://null.example.com": default}}'
+  not_ready 'match is already so: https://example.com' 'uris: {match: {"https://example.com": default}}'
   not_ready 'no such field: foo' 'fields: {set: {foo: bar}}'
   not_ready 'more than one field: two' 'fields: {set: {two: b}}'
   not_ready 'not a text field: pin' 'fields: {set: {pin: foo}}'
