@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.18.0](https://github.com/bruzit/claude-tools/compare/v0.17.0...v0.18.0) (2026-12-31)
+
+### Features
+
+* **countersign:** set the match detection of a login url ([bfc31f2](https://github.com/bruzit/claude-tools/commit/bfc31f29837cea244fbc6ff0bdebc7767fe2e6db))
+
 ## [0.17.0](https://github.com/bruzit/claude-tools/compare/v0.16.1...v0.17.0) (2026-12-31)
 
 ### Features
