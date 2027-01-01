@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.18.1](https://github.com/bruzit/claude-tools/compare/v0.18.0...v0.18.1) (2027-01-01)
+
+### Bug Fixes
+
+* **session:** ask for approval below the closing table ([c8455ad](https://github.com/bruzit/claude-tools/commit/c8455adbf52446e5727f7118e65eeed16c40e783))
+
 ## [0.18.0](https://github.com/bruzit/claude-tools/compare/v0.17.0...v0.18.0) (2026-12-31)
 
 ### Features
