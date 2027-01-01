@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.18.2](https://github.com/bruzit/claude-tools/compare/v0.18.1...v0.18.2) (2027-01-01)
+
+### Bug Fixes
+
+* **session:** number the closing questions by table row ([0a9954a](https://github.com/bruzit/claude-tools/commit/0a9954a8f5c1ca23776476457b6403d02e029636))
+
 ## [0.18.1](https://github.com/bruzit/claude-tools/compare/v0.18.0...v0.18.1) (2027-01-01)
 
 ### Bug Fixes
