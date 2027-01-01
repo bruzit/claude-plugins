@@ -45,11 +45,11 @@ No item: go to step 6. With `report-only`: stop here.
 
 ## 3. Approve
 
-The whole table, with the questions below it, is the last message of the turn: no tool call after it. Do not use the question tool, also where the instructions prefer it: text before a tool call may reach the user shortened or not at all, and they would approve a table they have not seen.
+The whole table, with any handover texts and the questions below it, is the last message of the turn: no tool call after it. Do not use the question tool, also where the instructions prefer it: text before a tool call may not reach the user in full.
 
 - One question for the table: apply all, apply all but the rows the user names, change rows, apply nothing.
-- One question for each row that loses something, and for each row with a real choice, recommended option first. The answer approves that row as answered.
-- One line with an example of an answer, such as `all, 3 yes, 5 b`.
+- One question for each row that loses something, and for each row with a real choice, under the row's number, options lettered, recommended first. The answer approves that row as answered.
+- One line with an example of an answer by row number, such as `all, 3 yes, 5 b`.
 
 A changed row is shown again in the same way before it is done, unless the user gave its exact wording. No answer: do nothing, the row stays open. The user's message answers a table already shown: go on from here with that table.
 
