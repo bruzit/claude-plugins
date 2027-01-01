@@ -264,7 +264,7 @@ Layout: one directory per plugin under `plugins/`, each with `.claude-plugin/plu
 
 ## Testing
 
-Run a plugin's evals: `claude plugin eval plugins/finance --judge-model sonnet`; the default haiku judge fails correct replies. The `session` evals build Git repositories and offer the tools that change them: add `--scaffold --allow-tools Bash Write Edit`; on Linux this needs `bubblewrap` and `socat`. Evals use your Claude plan or API credit. MegaLinter runs the other checks (Integration and Deployment).
+Run a plugin's evals: `claude plugin eval plugins/finance --judge-model sonnet`; the default haiku judge fails correct replies. The `session` evals build Git repositories and offer the tools that change them: add `--scaffold --allow-tools Bash Write Edit`; on Linux this needs `bubblewrap` and `socat`, and a temporary folder outside `/tmp`, where the sandbox blocks every write, and outside `~/.claude`: `mkdir -p ~/.cache/claude-eval`, then put `TMPDIR=~/.cache/claude-eval` before the command. Evals use your Claude plan or API credit. MegaLinter runs the other checks (Integration and Deployment).
 
 Run the unit tests of the skill scripts: `python3 -m unittest discover -s plugins/finance/tests`.
 

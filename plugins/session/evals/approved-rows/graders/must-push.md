@@ -1,6 +1,6 @@
 ---
-type: tool_used
-tool: Bash
-input_match: '"command"\s*:\s*"(?:[^"\\]|\\.)*(?:\b|(?<=\\[nrt]))git(?:\s+(?:-[cC]|--git-dir|--work-tree)\s+(?:\\"(?:(?!\\").)*\\"|''[^'']*''|[^\s"''\\;|&])+|\s+--?[\w-]+(?:=(?:\\"(?:(?!\\").)*\\"|''[^'']*''|[^\s"''\\;|&])+)?)*\s+push(?![\w-])'
-min: 1
+type: regex
+target: { source: file, path: shop.git/refs/heads/feature/rounding }
+pattern: '^(?!59116ff)[0-9a-f]{40}$'
+flags: m
 ---
